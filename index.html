@@ -1133,6 +1133,7 @@ function countedTeams(){
   if(!heads.length) return {heads, teams: ours};
   const set = new Set();
   heads.forEach(h => { if(S.teams.some(t => t.id === h.team)) descendants(h.team).forEach(id => set.add(id)); });
+  heads.forEach(h => set.delete(h.team)); // el equipo de cada responsable no se cuenta, aunque cuelgue del otro
   return {heads, teams: ours.filter(t => set.has(t.id))};
 }
 function ourPeople(){ return S.people.filter(p => !OFF_TEAMS.includes(p.team) && !isOutside(p.team)); }
@@ -1356,7 +1357,7 @@ function renderStats(){
     stat('Terceros', ourPeople().filter(p => p.company === THIRD).length) +
     areaStats() +
     (ct.heads.length
-      ? stat('Equipos', nT, false, 'Equipos que dependen de ' + ct.heads.map(p => p.name).join(' y ') + '. Tocá para cambiar.', 'count-heads')
+      ? stat('Equipos', nT, false, 'Equipos que dependen de ' + ct.heads.map(p => p.name).join(' y ') + ' (' + nT + '):\n' + ct.teams.map(t => '· ' + t.name).join('\n') + '\n\nTocá para cambiar.', 'count-heads')
       : stat('Equipos · todos', nT, true, 'No encuentro de quién dependen los equipos a contar. Tocá para elegirlos.', 'count-heads')) +
     stat('Promedio por equipo', avg) +
     stat('Skill promedio', globalSkill().avg != null ? globalSkill().avg.toFixed(1) : '—') +
