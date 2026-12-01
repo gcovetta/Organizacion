@@ -513,6 +513,11 @@ body.locked .drawer{display:none!important}
 [data-theme=dark] .stat.mira{background:#2A1216}[data-theme=dark] .stat.mira span{color:#FF8A8A}
 
 .stat.clickable{cursor:pointer}
+.stat.lead-ok{background:#E3F5EA}.stat.lead-ok span:last-child{color:#1C6B3C}
+.stat.lead-bad{background:#FCE0E0}.stat.lead-bad span:last-child{color:#B02525}
+[data-theme=dark] .stat.lead-ok{background:#12301F}[data-theme=dark] .stat.lead-ok span:last-child{color:#7FD9A4}
+[data-theme=dark] .stat.lead-bad{background:#3A1616}[data-theme=dark] .stat.lead-bad span:last-child{color:#FF9B9B}
+.stat .lead-sub{font-size:11px;font-weight:600;color:var(--muted)}
 .stat.clickable:hover{outline:2px solid var(--line)}
 .stat.clickable:focus-visible{outline:2px solid var(--accent)}
 
@@ -797,7 +802,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.01 · 01:45';
+const APP_VERSION = 'v2026.12.01 · 01:50';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -1180,6 +1185,36 @@ function countedTeams(headsArg, all){
   heads.forEach(h => set.delete(h.team)); // el equipo de cada responsable no se cuenta, aunque cuelgue del otro
   return {heads, teams: ours.filter(t => set.has(t.id) && !excl.has(t.id))};
 }
+// Líderes: personas de nuestra estructura con un rol de líder (marcado como líder en Configuración, o que se llama Líder / Lead)
+function leadRoleIds(){ return S.roles.filter(r => r.lead || /l[ií]der|lead/i.test(r.label || '') || /l[ií]der|lead/i.test(r.short || '')).map(r => r.id); }
+function leadCandidates(){ const ids = leadRoleIds(); return ourPeople().filter(p => ids.includes(p.role)).sort((a, b) => a.name.localeCompare(b.name, 'es')); }
+function countedLeads(){ const ex = new Set(S.settings.leadExclude || []); return leadCandidates().filter(p => !ex.has(p.id)); }
+function leadStat(nT){
+  const nL = countedLeads().length, max = nT + 1, bad = nL > max;
+  const tip = nL + ' líderes para ' + nT + ' equipos. Se admite un líder más que equipos (un equipo con 2 líderes): hasta ' + max + '. ' + (bad ? 'Sobran ' + (nL - max) + '.' : 'Está bien.') + ' Tocá para ver la lista y elegir a quién contar.';
+  return '<div class="stat clickable ' + (bad ? 'lead-bad' : 'lead-ok') + '" title="' + esc(tip) + '" data-act="count-leads" role="button" tabindex="0"><span>Líderes</span><span>' + nL + '</span><small class="lead-sub">máx. ' + max + ' (' + nT + ' equipos + 1)</small></div>';
+}
+function leadsDialog(){
+  const all = leadCandidates(), ex = new Set(S.settings.leadExclude || []);
+  const roles = leadRoleIds().map(id => role(id).label).join(', ');
+  const countLine = f => { const n = f.querySelectorAll('input[name=ld]:checked').length; f.querySelector('#ldCount').textContent = n + (n === 1 ? ' líder se cuenta' : ' líderes se cuentan'); };
+  openDialog('Líderes que se cuentan',
+    '<p class="note">Personas de la estructura con rol ' + esc(roles || 'de líder') + '. Destildá a quienes no quieras contar.</p>' +
+    '<div class="ct-head"><b id="ldCount"></b><span><button type="button" class="btn" id="ldAll" style="min-height:30px">Todos</button> <button type="button" class="btn" id="ldNone" style="min-height:30px">Ninguno</button></span></div>' +
+    '<div class="ct-list">' + (all.length ? all.map(p => '<label class="ct-team"><input type="checkbox" name="ld" value="' + p.id + '"' + (ex.has(p.id) ? '' : ' checked') + '> ' + esc(p.name) + ' <small class="muted">· ' + esc(role(p.role).short) + ' · ' + esc(teamName(p.team)) + '</small></label>').join('') : '<span class="note">No hay personas con rol de líder.</span>') + '</div>',
+    '<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Guardar</button>',
+    f => {
+      const keep = new Set(S.settings.leadExclude || []);
+      f.querySelectorAll('input[name=ld]').forEach(i => { if(i.checked) keep.delete(i.value); else keep.add(i.value); });
+      commit(() => { S.settings.leadExclude = [...keep].filter(id => S.people.some(p => p.id === id)); });
+    },
+    f => {
+      countLine(f);
+      f.querySelector('.ct-list').addEventListener('change', () => countLine(f));
+      f.querySelector('#ldAll').addEventListener('click', () => { f.querySelectorAll('input[name=ld]').forEach(i => i.checked = true); countLine(f); });
+      f.querySelector('#ldNone').addEventListener('click', () => { f.querySelectorAll('input[name=ld]').forEach(i => i.checked = false); countLine(f); });
+    });
+}
 function ourPeople(){ return S.people.filter(p => !OFF_TEAMS.includes(p.team) && !isOutside(p.team)); }
 function descendants(id){ const out = []; childrenOf(id).forEach(c => { out.push(c.id); out.push(...descendants(c.id)); }); return out; }
 function isStack(id){ return false; } // sub-equipos siempre uno al lado del otro
@@ -1403,6 +1438,7 @@ function renderStats(){
     (ct.heads.length
       ? stat('Equipos', nT, false, 'Equipos que dependen de ' + ct.heads.map(p => p.name).join(' y ') + ' (' + nT + '):\n' + ct.teams.map(t => '· ' + t.name).join('\n') + '\n\nTocá para cambiar.', 'count-heads')
       : stat('Equipos · todos', nT, true, 'No encuentro de quién dependen los equipos a contar. Tocá para elegirlos.', 'count-heads')) +
+    leadStat(nT) +
     stat('Promedio por equipo', avg) +
     stat('Skill promedio', globalSkill().avg != null ? globalSkill().avg.toFixed(1) : '—') +
     stat('Sin evaluar', ourPeople().filter(p => !skillOf(p)).length) +
@@ -2644,6 +2680,7 @@ document.addEventListener('click', e => {
   else if(act === 'add-other') teamDialog(null, true);
   else if(act === 'settings') settingsDialog();
   else if(act === 'count-heads') countHeadsDialog();
+  else if(act === 'count-leads') leadsDialog();
   else if(act === 'flag-list'){ LV.filter = 'flag'; LV.q = ''; LV.fTeam = LV.fRole = null; LV.open = true; renderList(); }
   else if(act === 'export') exportJson();
   else if(act === 'import-menu') importDialog();
