@@ -1706,16 +1706,28 @@ function groupedList(pk, m, drop, co){
       list('', loose, 'Vacío') + '</div>' +
   '</div>';
 }
+const PG_DEST = [['tma', 'TMA · sin asignar'], ['per', 'Sin asignar · Personal'], ['duda', 'TMA en duda']];
 function pgroupDialog(pk, gi){
   const gs = pgroups(pk), isNew = gi == null, old = isNew ? '' : gs[gi];
   const where = pk === 'tma' ? 'TMA · sin asignar' : pk === 'per' ? 'Sin asignar · Personal' : 'TMA en duda';
   openDialog(isNew ? 'Nuevo grupo en ' + where : 'Grupo "' + old + '"',
     '<label class="field">Nombre del grupo<input name="g" required maxlength="60" value="' + esc(old) + '" placeholder="Ej: DBA, Networking, SO"></label>' +
-    (isNew ? '' : '<p class="note">Si lo eliminás, sus personas quedan en "Sin grupo" (siguen en ' + where + ').</p>'),
-    (isNew ? '' : '<button class="btn danger" value="del" formnovalidate>Eliminar grupo</button>') +
+    (isNew ? '' : '<p class="note">Si lo eliminás, sus personas quedan en "Sin grupo" (siguen en ' + where + ').</p>') +
+    (isNew ? '' : '<label class="field">Mover el grupo con toda su gente a<select name="dest">' + PG_DEST.filter(([k]) => k !== pk).map(([k, l]) => '<option value="' + k + '">' + esc(l) + '</option>').join('') + '</select></label>' +
+      '<p class="note">El grupo pasa entero, con el mismo nombre, y sus personas se mueven con él.</p>'),
+    (isNew ? '' : '<button class="btn danger" value="del" formnovalidate>Eliminar grupo</button><button class="btn" value="move" formnovalidate>Mover grupo</button>') +
     '<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">' + (isNew ? 'Crear' : 'Guardar') + '</button>',
     (f, v) => {
       const inPool = p => pk === 'tma' ? (p.team === UN && (p.company || HOME) === EXT) : pk === 'per' ? (p.team === UN && (p.company || HOME) === HOME) : p.team === DUDA;
+      if(v === 'move'){
+        const dest = f.elements.dest.value, dl = (PG_DEST.find(([k]) => k === dest) || [])[1] || dest;
+        const who = S.people.filter(p => inPool(p) && p.pgrp === old);
+        commit(() => { const all = Object.assign({}, S.settings.pgroups || {}); all[pk] = gs.filter((_, i) => i !== gi);
+          const dg = pgroups(dest).slice(); if(!dg.some(x => x.toLowerCase() === old.toLowerCase())) dg.push(old); all[dest] = dg; S.settings.pgroups = all;
+          who.forEach(x => { const p = S.people.find(y => y.id === x.id); if(!p) return;
+            if(dest === 'duda'){ p.team = DUDA; } else { p.team = UN; p.company = dest === 'tma' ? EXT : HOME; } p.pgrp = (dg.find(g => g.toLowerCase() === old.toLowerCase()) || old); }); });
+        toast('Grupo "' + old + '" → ' + dl + ' (' + who.length + (who.length === 1 ? ' persona)' : ' personas)')); return;
+      }
       if(v === 'del'){
         commit(() => { const all = Object.assign({}, S.settings.pgroups || {}); all[pk] = gs.filter((_, i) => i !== gi); S.settings.pgroups = all;
           S.people.forEach(p => { if(inPool(p) && p.pgrp === old) delete p.pgrp; }); });
