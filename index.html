@@ -580,6 +580,14 @@ body.locked .layout{display:none!important}
 [data-theme=dark] .area-split .co-t{background:#123222;color:#7ED6A0}
 [data-theme=dark] .area-split .co-3{background:#2E1A3A;color:#D3A3EE}
 /* ---- ancho de la columna izquierda (arrastrable) ---- */
+.pools-toggle{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #DCDCE8;background:var(--surface);font-weight:700;font-size:13px;color:var(--muted);align-self:flex-start}
+.pools-toggle:hover{color:var(--ink);border-color:#B9BACB}
+.layout.pools-closed .pools{flex:0 0 48px;overflow:visible}
+.layout.pools-closed .pools > :not(.pools-toggle){display:none!important}
+.layout.pools-closed .col-resizer{display:none}
+.layout.pools-closed .pools-toggle{flex-direction:column;padding:12px 0;width:44px;min-height:140px;justify-content:flex-start}
+.layout.pools-closed .pools-toggle svg{transform:rotate(180deg)}
+.layout.pools-closed .pools-toggle span{writing-mode:vertical-rl;transform:rotate(180deg)}
 .col-resizer{flex:0 0 14px;align-self:flex-start;position:sticky;top:16px;height:calc(100vh - 32px);cursor:col-resize;touch-action:none;display:flex;justify-content:center;outline:none}
 .col-resizer::before{content:"";width:3px;height:100%;border-radius:3px;background:transparent;transition:background .15s}
 .col-resizer:hover::before,.col-resizer:focus-visible::before,.col-resizer.active::before{background:var(--accent)}
@@ -723,15 +731,16 @@ body{overflow-x:clip}
 
 <div class="layout">
 <div class="pools">
+  <button type="button" class="pools-toggle" id="poolsToggle" aria-expanded="true" title="Colapsar la columna de grupos"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg><span>Colapsar grupos</span></button>
   <section class="pool" id="poolHome" data-drop="u" data-co="Personal" aria-label="Sin asignar de Personal"></section>
   <section class="pool ext" id="poolExt" data-drop="u" data-co="TMA" aria-label="Sin asignar de TMA"></section>
   <section class="pool third" id="poolThird" data-drop="u" data-co="Terceros" aria-label="Sin asignar de terceros"></section>
-  <section class="pool retiro" id="poolRetiro" data-drop="retiro" aria-label="Retiro"></section>
   <section class="pool baja" id="poolBaja" data-drop="baja" aria-label="Personal bajas"></section>
   <section class="pool duda" id="poolDuda" data-drop="duda" aria-label="TMA en duda"></section>
-  <section class="pool mira" id="poolMira" data-drop="mira" aria-label="En la mira"></section>
   <section class="pool park" id="poolPark" data-drop="park" aria-label="Parking lot"></section>
   <aside class="float-panel" id="floatPanel" aria-label="Equipos sin ubicar"></aside>
+  <section class="pool mira" id="poolMira" data-drop="mira" aria-label="En la mira"></section>
+  <section class="pool retiro" id="poolRetiro" data-drop="retiro" aria-label="Retiro"></section>
 </div>
 <div class="col-resizer" id="colResizer" role="separator" aria-orientation="vertical" aria-label="Ancho de la columna izquierda" title="Arrastrá para ensanchar o angostar · doble clic para volver al ancho original" tabindex="0"></div>
 <div class="board">
@@ -2758,6 +2767,26 @@ window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(()
 
 render();
 if(autoFit) fitZoom(); else applyZoom();
+
+// colapsar / desplegar la columna izquierda de grupos (se recuerda en este navegador)
+(function(){
+  const layout = document.querySelector('.layout'), btn = $('#poolsToggle');
+  if(!layout || !btn) return;
+  const KEYC = KEY + '-pools-closed';
+  const set = closed => {
+    layout.classList.toggle('pools-closed', closed);
+    btn.setAttribute('aria-expanded', String(!closed));
+    btn.title = closed ? 'Desplegar la columna de grupos' : 'Colapsar la columna de grupos';
+    btn.querySelector('span').textContent = closed ? 'Grupos' : 'Colapsar grupos';
+  };
+  let closed = false; try { closed = localStorage.getItem(KEYC) === '1'; } catch(e){}
+  set(closed);
+  btn.addEventListener('click', () => {
+    closed = !closed; set(closed);
+    try { localStorage.setItem(KEYC, closed ? '1' : '0'); } catch(e){}
+    if(autoFit) try { fitZoom(); } catch(e){}
+  });
+})();
 
 // ancho de la columna izquierda: se arrastra el separador (se recuerda en este navegador)
 (function(){
