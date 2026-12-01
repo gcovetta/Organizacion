@@ -513,6 +513,7 @@ body.locked .drawer{display:none!important}
 [data-theme=dark] .stat.mira{background:#2A1216}[data-theme=dark] .stat.mira span{color:#FF8A8A}
 
 .stat.clickable{cursor:pointer}
+.role-stat.clickable{cursor:pointer}.role-stat.clickable:hover{outline:2px solid var(--line)}
 .stat.lead-ok{background:#E3F5EA}.stat.lead-ok span:last-child{color:#1C6B3C}
 .stat.lead-bad{background:#FCE0E0}.stat.lead-bad span:last-child{color:#B02525}
 [data-theme=dark] .stat.lead-ok{background:#12301F}[data-theme=dark] .stat.lead-ok span:last-child{color:#7FD9A4}
@@ -802,7 +803,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.01 · 01:55';
+const APP_VERSION = 'v2026.12.01 · 15:05';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -1430,31 +1431,31 @@ function renderStats(){
   const ct = countedTeams();
   const nT = ct.teams.length;
   const avg = nT ? (ct.teams.reduce((a, t) => a + membersOf(t.id).length, 0) / nT).toFixed(1) : '0';
-  const stat = (l, v, w, title, act) => '<div class="stat' + (w ? ' warn' : '') + (act ? ' clickable' : '') + '"' + (title ? ' title="' + esc(title) + '"' : '') + (act ? ' data-act="' + act + '" role="button" tabindex="0"' : '') + '><span>' + l + '</span><span>' + v + '</span></div>';
+  const stat = (l, v, w, title, act, set) => '<div class="stat' + (w ? ' warn' : '') + (set && !act ? sk(set[0], set[1] || l, set[2]) : '') + (act ? ' clickable' : '') + '"' + (title ? ' title="' + esc(title) + '"' : '') + (act ? ' data-act="' + act + '" role="button" tabindex="0"' : '') + '><span>' + l + '</span><span>' + v + '</span></div>';
   $('#stats').innerHTML =
-    stat('Personas', ourPeople().filter(p => p.company !== THIRD).length) +
-    stat('Terceros', ourPeople().filter(p => p.company === THIRD).length) +
+    (() => { const a = ourPeople().filter(p => p.company !== THIRD); return stat('Personas', a.length, false, '', '', ['personas', 'Personas', a]); })() +
+    (() => { const a = ourPeople().filter(p => p.company === THIRD); return stat('Terceros', a.length, false, '', '', ['terceros', 'Terceros', a]); })() +
     areaStats() +
     (ct.heads.length
       ? stat('Equipos', nT, false, 'Equipos que dependen de ' + ct.heads.map(p => p.name).join(' y ') + ' (' + nT + '):\n' + ct.teams.map(t => '· ' + t.name).join('\n') + '\n\nTocá para cambiar.', 'count-heads')
       : stat('Equipos · todos', nT, true, 'No encuentro de quién dependen los equipos a contar. Tocá para elegirlos.', 'count-heads')) +
     leadStat(nT) +
-    stat('Promedio por equipo', avg) +
-    stat('Skill promedio', globalSkill().avg != null ? globalSkill().avg.toFixed(1) : '—') +
-    stat('Sin evaluar', ourPeople().filter(p => !skillOf(p)).length) +
-    stat('Sobre el máximo (' + S.settings.maxSize + ')', over, over > 0) +
-    stat('Alertas', alerts, alerts > 0) +
-    stat('De TMA', ourPeople().filter(p => p.company === EXT).length) +
-    stat('Sin asignar', un, un > 0) +
+    stat('Promedio por equipo', avg, false, '', '', ['prom', 'Personas de los equipos contados', S.people.filter(p => ct.teams.some(t => t.id === p.team))]) +
+    stat('Skill promedio', globalSkill().avg != null ? globalSkill().avg.toFixed(1) : '—', false, '', '', ['skill', 'Personas evaluadas', ourPeople().filter(p => skillOf(p))]) +
+    (() => { const a = ourPeople().filter(needsEval); return stat('Sin evaluar', a.length, false, 'Personas sin skill. No cuenta a líderes ni gerentes, que no hace falta evaluar.', '', ['sineval', 'Sin evaluar (sin líderes ni gerentes)', a]); })() +
+    stat('Sobre el máximo (' + S.settings.maxSize + ')', over, over > 0, '', '', ['over', 'Equipos sobre el máximo', S.people.filter(p => teams.some(t => t.over && t.m.includes(p)))]) +
+    stat('Alertas', alerts, alerts > 0, '', '', ['alerts', 'Equipos con alertas', S.people.filter(p => teams.some(t => t.warns.length && t.m.includes(p)))]) +
+    (() => { const a = ourPeople().filter(p => p.company === EXT); return stat('De TMA', a.length, false, '', '', ['tma', 'De TMA', a]); })() +
+    stat('Sin asignar', un, un > 0, '', '', ['un', 'Sin asignar', membersOf(UN)]) +
     (S.people.some(p => p.flag) ? stat('Para revisar', S.people.filter(p => p.flag).length, true, 'Personas con alerta. Tocá para verlas en la lista.', 'flag-list') : '') +
     '<div class="stat-group" role="group" aria-label="No suman"><span class="stat-group-label">No suman</span><div class="stat-group-row">' +
       (() => { const nM = membersOf(MIRA).length, nF = miraMarked().length;
-        return '<div class="stat mira" title="' + esc(nM + ' en el grupo En la mira (no cuentan) · ' + nF + ' marcadas que siguen contando en su equipo') + '"><span>En la mira</span><span>' + (nM + nF) + '</span>' +
+        return '<div class="stat mira' + sk('mira', 'En la mira', membersOf(MIRA).concat(miraMarked())) + '" title=""' + esc(nM + ' en el grupo En la mira (no cuentan) · ' + nF + ' marcadas que siguen contando en su equipo') + '"><span>En la mira</span><span>' + (nM + nF) + '</span>' +
           (nF ? '<small class="mira-sub">' + nM + ' no cuentan · ' + nF + ' siguen contando</small>' : '') + '</div>'; })() +
-      stat('VO - B2B', S.people.filter(p => isOutside(p.team)).length, false, 'Variación organizacional: personas en las estructuras aparte (a la derecha del organigrama, p. ej. B2B).') +
-      stat('Parking lot', membersOf(PARK).length) +
-      '<div class="stat baja"><span>Personal bajas</span><span>' + membersOf(BAJA).length + '</span></div>' +
-      '<div class="stat duda"><span>TMA en duda</span><span>' + membersOf(DUDA).length + '</span></div>' +
+      stat('VO - B2B', S.people.filter(p => isOutside(p.team)).length, false, 'Variación organizacional: personas en las estructuras aparte (a la derecha del organigrama, p. ej. B2B).', '', ['vo', 'VO - B2B', S.people.filter(p => isOutside(p.team))]) +
+      stat('Parking lot', membersOf(PARK).length, false, '', '', ['park', 'Parking lot', membersOf(PARK)]) +
+      '<div class="stat baja' + sk('baja2', 'Personal bajas', membersOf(BAJA)) + '"><span>Personal bajas</span><span>' + membersOf(BAJA).length + '</span></div>' +
+      '<div class="stat duda' + sk('duda', 'TMA en duda', membersOf(DUDA)) + '"><span>TMA en duda</span><span>' + membersOf(DUDA).length + '</span></div>' +
     '</div></div>' +
     roleStats();
 }
@@ -1464,6 +1465,12 @@ const AREAS = [
   ['Cloud Advisor', [/cloud advisor/], 'Cloud Advisor'],
   ['Cloud Pública', [/cloud publica/, /public cloud/], 'Cloud Pública']
 ];
+// cada recuadro de arriba lleva a la lista de personas que cuenta
+const STAT_SETS = {};
+function sk(key, label, list){ STAT_SETS[key] = {label, ids: list.map(p => p.id)}; return ' clickable" data-act="stat-list" data-k="' + key + '" role="button" tabindex="0'; }
+// líderes y gerentes no hace falta evaluarlos
+function evalExempt(p){ const r = role(p.role); return leadRoleIds().includes(p.role) || /gerente|manager|director/i.test((r.label || '') + ' ' + (r.short || '') + ' ' + (p.title || '')); }
+function needsEval(p){ return !skillOf(p) && !evalExempt(p); }
 function areaStats(){
   const split = (by, th) => '<small class="area-split"><b class="co-p">Personal ' + by(HOME) + '</b><b class="co-t">TMA ' + by(EXT) + '</b>' + (th ? '<b class="co-3">Terceros ' + th + '</b>' : '') + '</small>';
   const all = new Set(), names = [];
@@ -1478,18 +1485,18 @@ function areaStats(){
     const by = c => m.filter(p => (p.company || HOME) === c).length;
     const exBy = c => ex.filter(p => (p.company || HOME) === c).length;
     const tip = roots.length ? 'Gente asignada a ' + roots.map(t => t.name).join(' + ') + ' y a los equipos que dependen de ellos' + (extra ? ', más todos los sin asignar (Personal, TMA y terceros). No incluye a los de Retiro.' : '.') : 'No encuentro un equipo llamado ' + desc + ' en el organigrama.';
-    return '<div class="stat area" title="' + esc(tip) + '"><span>' + esc(label) + '</span><span>' + (roots.length || m.length ? m.length : '—') + '</span>' + split(by, by(THIRD)) +
+    return '<div class="stat area' + sk('area' + label, label, m) + '" title="' + esc(tip) + '"><span>' + esc(label) + '</span><span>' + (roots.length || m.length ? m.length : '—') + '</span>' + split(by, by(THIRD)) +
       (ex.length ? '<small class="area-extra un-home">Sin asignar: Personal ' + exBy(HOME) + ' · TMA ' + exBy(EXT) + (exBy(THIRD) ? ' · Terceros ' + exBy(THIRD) : '') + '</small>' : '') + '</div>';
   });
   // MCH = Cloud Privada + Cloud Advisor + Cloud Pública + quienes dependen directo del líder (cada persona se cuenta una sola vez)
   membersOf(DIRECT).forEach(p => all.add(p)); if(membersOf(DIRECT).length) names.push('directos de ' + (S.tribe.lead || 'líder'));
   const mm = [...all], byM = c => mm.filter(p => (p.company || HOME) === c).length, thM = byM(THIRD);
-  const mch = '<div class="stat area mch" title="' + esc('Suma de ' + (names.join(' + ') || 'las áreas') + '.') + '"><span>MCH</span>' +
+  const mch = '<div class="stat area mch' + sk('mch', 'MCH', mm) + '" title="' + esc('Suma de ' + (names.join(' + ') || 'las áreas') + '.') + '"><span>MCH</span>' +
     '<div class="mch-nums"><div><b>' + mm.length + '</b><small>con terceros</small></div><div><b>' + (mm.length - thM) + '</b><small>sin terceros</small></div></div>' +
     split(byM, thM) + '</div>';
   // MCH sin TMA: la misma suma, sin la gente de TMA
   const nt = mm.filter(p => (p.company || HOME) !== EXT), thN = nt.filter(p => p.company === THIRD).length;
-  const mchNoTma = '<div class="stat area mch" title="MCH sin contar a la gente de TMA."><span>MCH sin TMA</span>' +
+  const mchNoTma = '<div class="stat area mch' + sk('mchnt', 'MCH sin TMA', nt) + '" title="MCH sin contar a la gente de TMA."><span>MCH sin TMA</span>' +
     '<div class="mch-nums"><div><b>' + nt.length + '</b><small>con terceros</small></div><div><b>' + (nt.length - thN) + '</b><small>sin terceros</small></div></div>' +
     '<small class="area-split"><b class="co-p">Personal ' + byM(HOME) + '</b>' + (thN ? '<b class="co-3">Terceros ' + thN + '</b>' : '') + '</small></div>';
   // Retiro: % sobre Cloud Privada de Personal (S&O + D&I), contando a los que se van: retiro / (Cloud Privada Personal + retiro)
@@ -1501,15 +1508,15 @@ function areaStats(){
   const retP = membersOf(RETIRO).filter(p => (p.company || HOME) === HOME).length, retT = membersOf(RETIRO).filter(p => p.company === EXT).length, retO = nRet - retP - retT;
   const den = cpHome + retP;
   const pct = den ? (retP * 100 / den) : 0;
-  const retiro = '<div class="stat area retiro" title="' + esc('Personas movidas a Retiro (ya no suman a MCH). El % de Personal es sobre Cloud Privada de Personal sin terceros (Soporte & Operación + Diseño & Ingeniería + Sin asignar · Personal) más los de Personal que se van a retiro. TMA: solo la cantidad.') + '"><span>Retiro</span><span>' + nRet + '</span>' +
+  const retiro = '<div class="stat area retiro' + sk('retiro', 'Retiro', membersOf(RETIRO)) + '" title="' + esc('Personas movidas a Retiro (ya no suman a MCH). El % de Personal es sobre Cloud Privada de Personal sin terceros (Soporte & Operación + Diseño & Ingeniería + Sin asignar · Personal) más los de Personal que se van a retiro. TMA: solo la cantidad.') + '"><span>Retiro</span><span>' + nRet + '</span>' +
     (() => { const ok = membersOf(RETIRO).filter(p => p.retOk).length; return '<small class="area-extra ret-st"><b>' + ok + ' confirmados</b> · ' + (nRet - ok) + ' en análisis</small>'; })() +
     '<small class="area-split ret-co"><b class="co-p">Personal ' + retP + ' · ' + pct.toFixed(1).replace('.', ',') + '% de Cloud Privada Personal</b></small><small class="area-extra">' + retP + ' / (' + cpHome + ' + ' + retP + ')</small>' +
     '<small class="area-split ret-co"><b class="co-t">TMA ' + retT + '</b>' + (retO ? '<b class="co-3">Terceros ' + retO + '</b>' : '') + '</small></div>';
-  const bajas = '<div class="stat area baja" title="Personas en el recuadro Personal bajas (no suman a MCH)."><span>Bajas</span><span>' + membersOf(BAJA).length + '</span><small class="area-extra">en Personal bajas</small></div>';
+  const bajas = '<div class="stat area baja' + sk('bajas', 'Bajas', membersOf(BAJA)) + '" title="Personas en el recuadro Personal bajas (no suman a MCH)."><span>Bajas</span><span>' + membersOf(BAJA).length + '</span><small class="area-extra">en Personal bajas</small></div>';
   // Retiro + Bajas: % de salidas sobre la base de Personal de Cloud Privada (salidas / (Cloud Privada Personal + salidas))
   const nBaja = membersOf(BAJA).length, nOut = nRet + nBaja, denOut = cpHome + nOut;
   const pctOut = denOut ? (nOut * 100 / denOut) : 0;
-  const outTot = '<div class="stat area salidas" title="' + esc('Retiro + Bajas sobre la base de Personal de Cloud Privada: (' + nRet + ' + ' + nBaja + ') / (' + cpHome + ' + ' + nRet + ' + ' + nBaja + ').') + '"><span>Retiro + Bajas</span><span>' + pctOut.toFixed(1).replace('.', ',') + '%</span>' +
+  const outTot = '<div class="stat area salidas' + sk('salidas', 'Retiro + Bajas', membersOf(RETIRO).concat(membersOf(BAJA))) + '" title="' + esc('Retiro + Bajas sobre la base de Personal de Cloud Privada: (' + nRet + ' + ' + nBaja + ') / (' + cpHome + ' + ' + nRet + ' + ' + nBaja + ').') + '"><span>Retiro + Bajas</span><span>' + pctOut.toFixed(1).replace('.', ',') + '%</span>' +
     '<small class="area-split"><b>' + nOut + ' de Cloud Privada Personal</b></small><small class="area-extra">(' + nRet + ' + ' + nBaja + ') / (' + cpHome + ' + ' + nRet + ' + ' + nBaja + ')</small></div>';
   const salidas = '<div class="stat-group salidas-group" role="group" aria-label="Salidas: Retiro y Bajas"><span class="stat-group-label">Salidas</span><div class="stat-group-row">' + retiro + bajas + outTot + '</div></div>';
   return mch + mchNoTma + salidas + boxes.join('');
@@ -1517,12 +1524,12 @@ function areaStats(){
 function roleStats(){
   const ppl = ourPeople(), cnt = {};
   ppl.forEach(p => cnt[p.role] = (cnt[p.role] || 0) + 1);
-  const list = S.roles.filter(r => cnt[r.id]).map(r => [r.label, r.color, cnt[r.id]]);
+  const list = S.roles.filter(r => cnt[r.id]).map(r => [r.label, r.color, cnt[r.id], r.id]);
   const rest = Object.keys(cnt).filter(k => !S.roles.some(r => r.id === k)).reduce((a, k) => a + cnt[k], 0);
   if(rest) list.push(['Sin rol', '#9A9AAE', rest]);
   if(!list.length) return '';
   return '<div class="role-stats" aria-label="Personas por rol"><span class="rs-title">Por rol:</span>' +
-    list.map(([l, c, n]) => '<span class="role-stat"><i style="background:' + esc(c) + '"></i>' + esc(l) + ' <b>' + n + '</b></span>').join('') + '</div>';
+    list.map(([l, c, n, id]) => '<span class="role-stat' + (id ? sk('rol' + id, 'Rol: ' + l, ppl.filter(p => p.role === id)) : '') + '"><i style="background:' + esc(c) + '"></i>' + esc(l) + ' <b>' + n + '</b></span>').join('') + '</div>';
 }
 
 function renderLegend(){
@@ -1857,7 +1864,7 @@ function renderPool(){
 }
 
 /* ---------- lista de personas (vista de tabla editable) ---------- */
-const LV = {open:false, q:'', filter:'all', sort:'name', dir:1, pending:false, fTeam:null, fRole:null, cf:{}};
+const LV = {open:false, q:'', filter:'all', sort:'name', dir:1, pending:false, fTeam:null, fRole:null, cf:{}, ids:null, idsLabel:''};
 // filtros por columna: texto (contiene) o lista (igual a); '∅' = vacío
 const LV_TEXT = ['name', 'vendor', 'spec', 'title', 'manager', 'flag'];
 const LV_COLS = [
@@ -1869,7 +1876,7 @@ function teamName(id){ return id === UN ? 'Sin asignar' : id === DIRECT ? 'Direc
 function lvMissing(p){
   const m = [];
   if(!hasRole(p)) m.push('role');
-  if(!skillOf(p)) m.push('skill');
+  if(needsEval(p)) m.push('skill');
   if(!p.spec) m.push('spec');
   if(!p.team || p.team === UN) m.push('team');
   if(p.company === THIRD && !p.vendor) m.push('vendor');
@@ -1884,6 +1891,7 @@ function lvValue(p, k){
 function lvRows(){
   const q = LV.q.trim().toLowerCase();
   let list = S.people.filter(p => {
+    if(LV.ids && !LV.ids.has(p.id)) return false;
     if(LV.fTeam && p.team !== LV.fTeam) return false;
     if(LV.fRole && p.role !== LV.fRole) return false;
     const miss = lvMissing(p);
@@ -1978,7 +1986,7 @@ function renderList(){
     '<select id="lvFilter" aria-label="Filtrar">' + filters.map(([k, l]) => '<option value="' + k + '"' + (LV.filter === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
     '<span class="count" id="lvCount">' + lvCountHtml(rows) + '</span>' +
     '<button class="btn" data-act="list-clear-cf" id="lvClearCf"' + (lvCfActive() ? '' : ' hidden') + '>Limpiar filtros de columnas</button>' +
-    (LV.fTeam || LV.fRole ? '<span class="lv-chip">' + esc([LV.fTeam ? teamName(LV.fTeam) : '', LV.fRole ? role(LV.fRole).label : ''].filter(Boolean).join(' · ')) + '<button data-act="list-unfilter" aria-label="Quitar filtro">✕</button></span>' : '') +
+    (LV.fTeam || LV.fRole || LV.ids ? '<span class="lv-chip">' + esc([LV.ids ? LV.idsLabel : '', LV.fTeam ? teamName(LV.fTeam) : '', LV.fRole ? role(LV.fRole).label : ''].filter(Boolean).join(' · ')) + '<button data-act="list-unfilter" aria-label="Quitar filtro">✕</button></span>' : '') +
     '<button class="btn lv-close" data-act="list-close">' + (LV.back ? 'Volver al tablero' : 'Cerrar') + '</button>';
   const vendors = [...new Set(S.people.map(x => x.vendor).filter(Boolean))].sort();
   const specs = [...new Set(S.people.map(x => x.spec).filter(Boolean))].sort();
@@ -2010,7 +2018,7 @@ $('#listView').addEventListener('input', e => {
 });
 $('#listView').addEventListener('keydown', e => {
   if(e.key === 'Enter' && e.target.dataset && e.target.dataset.lv && e.target.tagName === 'INPUT'){ e.preventDefault(); e.target.blur(); }
-  if(e.key === 'Escape' && !dlg.open){ LV.open = false; LV.fTeam = LV.fRole = null; if(LV.back){ LV.back = false; DB_V.open = true; } renderList(); renderDash(); }
+  if(e.key === 'Escape' && !dlg.open){ LV.open = false; LV.fTeam = LV.fRole = null; LV.ids = null; if(LV.back){ LV.back = false; DB_V.open = true; } renderList(); renderDash(); }
 });
 $('#listView').addEventListener('focusout', () => { if(LV.pending) setTimeout(() => { const ae = document.activeElement; if(!(ae && ae.closest && ae.closest('#listView tbody') && ae.tagName === 'INPUT')){ LV.pending = false; renderList(); } }, 0); });
 
@@ -2663,8 +2671,9 @@ document.addEventListener('click', e => {
   else if(act === 'pgrp-edit') pgroupDialog(el.dataset.pk, +el.dataset.gi);
   else if(act === 'edit-team') teamDialog(S.teams.find(x => x.id === tid));
   else if(act === 'list-open'){ LV.open = true; renderList(); const s = $('#lvSearch'); if(s) s.focus(); }
-  else if(act === 'list-close'){ LV.open = false; LV.fTeam = LV.fRole = null; if(LV.back){ LV.back = false; DB_V.open = true; } renderList(); renderDash(); }
-  else if(act === 'list-unfilter'){ LV.fTeam = LV.fRole = null; renderList(); }
+  else if(act === 'list-close'){ LV.open = false; LV.fTeam = LV.fRole = null; LV.ids = null; if(LV.back){ LV.back = false; DB_V.open = true; } renderList(); renderDash(); }
+  else if(act === 'list-unfilter'){ LV.fTeam = LV.fRole = null; LV.ids = null; renderList(); }
+  else if(act === 'stat-list'){ const st = STAT_SETS[el.dataset.k]; if(!st) return; LV.ids = new Set(st.ids); LV.idsLabel = st.label + ' · ' + st.ids.length; LV.filter = 'all'; LV.q = ''; LV.cf = {}; LV.fTeam = LV.fRole = null; LV.back = false; LV.open = true; renderList(); }
   else if(act === 'list-clear-cf'){ LV.cf = {}; renderList(); }
   else if(act === 'dash-open'){ DB_V.open = true; renderDash(); $('#dashView').focus(); }
   else if(act === 'dash-hide-c'){ const cur = dbHiddenC().slice(); commit(() => { S.settings.dashHideC = cur.concat(el.dataset.tid); }); }
