@@ -1143,7 +1143,7 @@ function depthOf(t){ let d = 0, p = t.parent; while(p && p !== FLOAT){ d++; p = 
 function matches(p){
   if(!query) return true;
   const q = query.toLowerCase(), r = role(p.role);
-  return p.name.toLowerCase().includes(q) || (p.title || '').toLowerCase().includes(q) || (p.manager || '').toLowerCase().includes(q) || (p.spec || '').toLowerCase() === q || r.label.toLowerCase().includes(q) || r.short.toLowerCase() === q || (p.company || '').toLowerCase() === q || (p.vendor || '').toLowerCase().includes(q);
+  return p.name.toLowerCase().includes(q) || (p.title || '').toLowerCase().includes(q) || (p.spec || '').toLowerCase() === q || r.label.toLowerCase().includes(q) || r.short.toLowerCase() === q || (p.company || '').toLowerCase() === q || (p.vendor || '').toLowerCase().includes(q);
 }
 function personClass(p){ return (query || (typeof ofActive === 'function' && ofActive())) ? (isHit(p) ? ' hit' : ' dim') : ''; }
 function toast(msg){
@@ -1947,7 +1947,7 @@ function dbPass(p){
     if(k === 'team' || f[k] == null || f[k] === '') continue;
     if(dbFieldVal(p, k) !== (f[k] === '∅' ? '' : f[k])) return false;
   }
-  if(f.q){ const q = f.q.toLowerCase(); if(![p.name, p.title, p.manager, p.spec, p.vendor, role(p.role).label].some(x => (x || '').toLowerCase().includes(q))) return false; }
+  if(f.q){ const q = f.q.toLowerCase(); if(![p.name, p.title, p.spec, p.vendor, role(p.role).label].some(x => (x || '').toLowerCase().includes(q))) return false; }
   return true;
 }
 function dbFilterBar(){
