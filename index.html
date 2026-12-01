@@ -786,7 +786,7 @@ const UN = 'u';
 const PARK = 'park'; // parking lot: gente apartada, no cuenta en la estructura
 const MIRA = 'mira'; // en la mira: gente que estamos mirando sumar, no cuenta en la estructura
 const BAJA = 'baja'; // Personal bajas: no cuenta en el total de MCH
-const DUDA = 'duda'; // TMA en duda: suma al total de MCH
+const DUDA = 'duda'; // TMA en duda: no cuenta en el total de MCH
 const RETIRO = 'retiro'; // Retiro: se resta de la dotación de MCH
 const OFF_TEAMS = [PARK, MIRA, BAJA, DUDA, RETIRO]; // grupos fuera de la estructura
 const DIRECT = 'direct'; // personas sin equipo a cargo que dependen directo del líder de tribu (cuentan en la estructura)
@@ -1364,8 +1364,8 @@ function renderStats(){
       stat('VO - B2B', S.people.filter(p => isOutside(p.team)).length, false, 'Variación organizacional: personas en las estructuras aparte (a la derecha del organigrama, p. ej. B2B).') +
       stat('Parking lot', membersOf(PARK).length) +
       '<div class="stat baja"><span>Personal bajas</span><span>' + membersOf(BAJA).length + '</span></div>' +
+      '<div class="stat duda"><span>TMA en duda</span><span>' + membersOf(DUDA).length + '</span></div>' +
     '</div></div>' +
-    '<div class="stat duda" title="Suman al total de MCH"><span>TMA en duda · suman a MCH</span><span>' + membersOf(DUDA).length + '</span></div>' +
     roleStats();
 }
 // recuadros por área: suman a la gente de los equipos con ese nombre y de todos los que dependen de ellos
@@ -1393,7 +1393,6 @@ function areaStats(){
   });
   // MCH = Cloud Privada + Cloud Advisor + Cloud Pública + quienes dependen directo del líder (cada persona se cuenta una sola vez)
   membersOf(DIRECT).forEach(p => all.add(p)); if(membersOf(DIRECT).length) names.push('directos de ' + (S.tribe.lead || 'líder'));
-  membersOf(DUDA).forEach(p => all.add(p)); if(membersOf(DUDA).length) names.push('TMA en duda');
   const mm = [...all], byM = c => mm.filter(p => (p.company || HOME) === c).length, thM = byM(THIRD);
   const mch = '<div class="stat area mch" title="' + esc('Suma de ' + (names.join(' + ') || 'las áreas') + '.') + '"><span>MCH</span>' +
     '<div class="mch-nums"><div><b>' + mm.length + '</b><small>con terceros</small></div><div><b>' + (mm.length - thM) + '</b><small>sin terceros</small></div></div>' +
@@ -1732,7 +1731,7 @@ function renderPool(){
   [['#poolRetiro', RETIRO, 'Retiro', '', '+ Persona en retiro'], ['#poolBaja', BAJA, 'Personal bajas', HOME, '+ Baja de Personal'], ['#poolDuda', DUDA, 'TMA en duda', EXT, '+ Persona de TMA en duda']].forEach(([sel, tid, title, co, btn]) => {
     const m = membersOf(tid);
     $(sel).innerHTML = '<div class="pool-head"><h2>' + title + '</h2><span class="count">' + m.length + '</span>' + poolNote(tid) +
-      '<span class="hint">' + (tid === RETIRO ? 'se resta de la dotación de MCH · arrastrá gente acá' : tid === DUDA ? 'suma al total de MCH · arrastrá gente acá' : 'no suma al total de MCH · arrastrá gente acá') + '</span>' +
+      '<span class="hint">' + (tid === RETIRO ? 'se resta de la dotación de MCH · arrastrá gente acá' : 'no suma al total de MCH · arrastrá gente acá') + '</span>' +
       '<button class="btn pool-add" data-act="add-person" data-team="' + tid + '"' + (co ? ' data-co="' + co + '"' : '') + '>' + btn + '</button></div>' +
       (tid === RETIRO ? (m.length ? [['Confirmados', m.filter(p => p.retOk)], ['En análisis', m.filter(p => !p.retOk)]].map(([l, g]) =>
           '<div class="ret-sub"><div class="ret-sub-head">' + l + ' <span class="count">' + g.length + '</span></div><div class="pool-list">' + (g.length ? g.map(p => chip(p, true)).join('') : '<span class="hint">Nadie</span>') + '</div></div>').join('') : '<div class="pool-list"><span class="hint">Vacío</span></div>') :
@@ -2269,7 +2268,7 @@ function teamOptions(sel){
     '<option value="' + MIRA + '"' + (sel === MIRA ? ' selected' : '') + '>En la mira (no cuenta)</option>' +
     '<option value="' + PARK + '"' + (sel === PARK ? ' selected' : '') + '>Parking lot (no cuenta)</option>' +
     '<option value="' + BAJA + '"' + (sel === BAJA ? ' selected' : '') + '>Personal bajas (no suma a MCH)</option>' +
-    '<option value="' + DUDA + '"' + (sel === DUDA ? ' selected' : '') + '>TMA en duda (suma a MCH)</option>' +
+    '<option value="' + DUDA + '"' + (sel === DUDA ? ' selected' : '') + '>TMA en duda (no suma a MCH)</option>' +
     '<option value="' + RETIRO + '"' + (sel === RETIRO ? ' selected' : '') + '>Retiro (se resta de MCH)</option>';
 }
 
