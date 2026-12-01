@@ -284,6 +284,8 @@ body.locked .drawer{display:none!important}
 .role-stat{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--surface);color:var(--ink);font-weight:600}
 .role-stat i{width:10px;height:10px;border-radius:3px}
 .role-stat b{font-weight:800}
+.role-stat.spec-miss{background:var(--warn-bg);color:var(--warn)}
+.spec-stats{margin-top:-2px}
 
 .pool.park{flex-basis:100%;border-color:#8A8AA0;background:#F1F1F6}
 .pool.park .count{color:#3F4152}
@@ -803,7 +805,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.01 · 15:05';
+const APP_VERSION = 'v2026.12.01 · 15:10';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -1457,7 +1459,7 @@ function renderStats(){
       '<div class="stat baja' + sk('baja2', 'Personal bajas', membersOf(BAJA)) + '"><span>Personal bajas</span><span>' + membersOf(BAJA).length + '</span></div>' +
       '<div class="stat duda' + sk('duda', 'TMA en duda', membersOf(DUDA)) + '"><span>TMA en duda</span><span>' + membersOf(DUDA).length + '</span></div>' +
     '</div></div>' +
-    roleStats();
+    roleStats() + specStats();
 }
 // recuadros por área: suman a la gente de los equipos con ese nombre y de todos los que dependen de ellos
 const AREAS = [
@@ -1532,6 +1534,18 @@ function roleStats(){
     list.map(([l, c, n, id]) => '<span class="role-stat' + (id ? sk('rol' + id, 'Rol: ' + l, ppl.filter(p => p.role === id)) : '') + '"><i style="background:' + esc(c) + '"></i>' + esc(l) + ' <b>' + n + '</b></span>').join('') + '</div>';
 }
 
+// especialidades: cantidad por especialidad en nuestra estructura (líderes y gerentes no necesitan especialidad)
+function specColor(k){ let h = 0; for(const c of k) h = (h * 31 + c.charCodeAt(0)) % 360; return 'hsl(' + h + ' 55% 50%)'; }
+function specStats(){
+  const ppl = ourPeople(), cnt = {};
+  ppl.forEach(p => { if(p.spec) cnt[p.spec] = (cnt[p.spec] || 0) + 1; });
+  const keys = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || a.localeCompare(b, 'es'));
+  const miss = ppl.filter(p => !p.spec && !evalExempt(p));
+  if(!keys.length && !miss.length) return '';
+  return '<div class="role-stats spec-stats" aria-label="Personas por especialidad"><span class="rs-title">Por especialidad:</span>' +
+    keys.map(k => '<span class="role-stat' + sk('spec:' + k, 'Especialidad: ' + k, ppl.filter(p => p.spec === k)) + '"><i style="background:' + specColor(k) + '"></i>' + esc(k) + ' <b>' + cnt[k] + '</b></span>').join('') +
+    (miss.length ? '<span class="role-stat spec-miss' + sk('spec:∅', 'Sin especialidad (sin líderes ni gerentes)', miss) + '" title="Sin especialidad cargada. No cuenta a líderes ni gerentes."><i style="background:#9A9AAE"></i>Sin especialidad <b>' + miss.length + '</b></span>' : '') + '</div>';
+}
 function renderLegend(){
   const totals = {};
   ourPeople().forEach(p => totals[p.role] = (totals[p.role] || 0) + 1);
@@ -1877,7 +1891,7 @@ function lvMissing(p){
   const m = [];
   if(!hasRole(p)) m.push('role');
   if(needsEval(p)) m.push('skill');
-  if(!p.spec) m.push('spec');
+  if(!p.spec && !evalExempt(p)) m.push('spec');
   if(!p.team || p.team === UN) m.push('team');
   if(p.company === THIRD && !p.vendor) m.push('vendor');
   return m;
