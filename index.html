@@ -26,6 +26,7 @@ button{cursor:pointer}
 /* top bar */
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding:24px 32px 8px}
 .eyebrow{font-size:13px;font-weight:700;color:var(--accent)}
+.app-ver{margin-left:6px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--surface);color:var(--muted)}
 h1{margin:2px 0 0;font-size:30px;font-weight:800;letter-spacing:-.02em}
 .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;flex:1 1 480px;min-width:0}
 .btn{min-height:42px;padding:0 16px;border-radius:12px;border:1px solid #DCDCE8;background:var(--surface);font-weight:700;display:inline-flex;align-items:center;gap:8px}
@@ -668,7 +669,7 @@ body{overflow-x:clip}
 
 <header class="top">
   <div>
-    <div class="eyebrow">Organigrama</div>
+    <div class="eyebrow">Organigrama <span class="app-ver" id="appVer" title="Versión publicada · si no cambia al recargar, todavía no se actualizó"></span></div>
     <h1 id="tribeName"></h1>
   </div>
   <div class="actions">
@@ -790,6 +791,9 @@ body{overflow-x:clip}
 <script>
 (function(){
 'use strict';
+// versión: se cambia en cada publicación
+const APP_VERSION = 'v2026.12.01 · 01:40';
+try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
 const PARK = 'park'; // parking lot: gente apartada, no cuenta en la estructura
