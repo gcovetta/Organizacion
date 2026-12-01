@@ -492,6 +492,11 @@ body.locked .drawer{display:none!important}
 .pf-add{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px;font-size:12px;color:var(--muted);font-weight:700}
 .pf-add select{margin-left:6px;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;max-width:320px}
 .pf-teams{display:flex;flex-wrap:wrap;gap:8px}
+.ct-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ct-list{display:flex;flex-direction:column;gap:4px;max-height:42vh;overflow:auto;padding:8px;border-radius:12px;background:var(--surface-2)}
+.ct-team{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 6px;border-radius:8px;cursor:pointer}
+.ct-team:hover{background:var(--surface)}
+.ct-sub{margin:8px 0 0;font-size:13px;font-weight:800}
 .pf-teams label{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;background:var(--surface-2);font-size:13px;cursor:pointer}
 .pf-badge{display:inline-block;margin-top:2px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#123A4D;color:var(--accent)}
 :root:not([data-theme=dark]) .pf-badge{background:#ECEBFA}
@@ -792,7 +797,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.01 · 01:40';
+const APP_VERSION = 'v2026.12.01 · 01:45';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -1125,20 +1130,55 @@ function countHeadsDialog(){
   // candidatos: gente de equipos que tienen equipos a cargo, más los elegidos actuales
   const cand = S.people.filter(p => cur.includes(p.id) || (S.teams.some(t => t.id === p.team) && childrenOf(p.team).length))
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  openDialog('¿De quién dependen los equipos que se cuentan?',
-    '<p class="note">El número "Equipos" de arriba cuenta los equipos que cuelgan del equipo de estas personas, en todos los niveles. Se guarda por persona, así que no se pierde si cambia el nombre.</p>' +
-    '<div class="pf-teams" style="margin-top:10px">' + (cand.length ? cand.map(p => '<label><input type="checkbox" name="h" value="' + p.id + '"' + (cur.includes(p.id) ? ' checked' : '') + '> ' + esc(p.name) + ' <small class="muted">· ' + esc(teamName(p.team)) + '</small></label>').join('') : '<span class="note">No hay personas en equipos con equipos a cargo.</span>') + '</div>',
+  const excl = new Set(S.settings.countExclude || []);
+  const teamList = headIds => {
+    const heads = headIds.map(id => S.people.find(p => p.id === id)).filter(Boolean);
+    const inSet = new Set(countedTeams(heads, true).teams.map(t => t.id)), ts = [], seen = new Set();
+    const walk = id => childrenOf(id).forEach(c => { if(inSet.has(c.id) && !seen.has(c.id)){ seen.add(c.id); ts.push(c); } walk(c.id); });
+    heads.forEach(h => walk(h.team));
+    if(!heads.length) return '<span class="note">Elegí abajo de quién dependen los equipos.</span>';
+    if(!ts.length) return '<span class="note">No hay equipos debajo de esas personas.</span>';
+    const lvl = t => { let n = 0, q = t.parent; while(q && q !== FLOAT){ if(inSet.has(q)) n++; q = (S.teams.find(x => x.id === q) || {}).parent; } return n; };
+    return ts.map(t => '<label class="ct-team" style="margin-left:' + (lvl(t) * 18) + 'px"><input type="checkbox" name="tm" value="' + t.id + '"' + (excl.has(t.id) ? '' : ' checked') + '> ' + esc(t.name) + ' <small class="muted">· ' + membersOf(t.id).length + (membersOf(t.id).length === 1 ? ' persona' : ' personas') + '</small></label>').join('');
+  };
+  const countLine = f => { const n = f.querySelectorAll('input[name=tm]:checked').length; f.querySelector('#ctCount').textContent = n + (n === 1 ? ' equipo se cuenta' : ' equipos se cuentan'); };
+  openDialog('Equipos que se cuentan',
+    '<p class="note">Destildá los que no quieras contar como equipo. Tampoco se usan para el promedio por equipo.</p>' +
+    '<div class="ct-head"><b id="ctCount"></b><span><button type="button" class="btn" id="ctAll" style="min-height:30px">Todos</button> <button type="button" class="btn" id="ctNone" style="min-height:30px">Ninguno</button></span></div>' +
+    '<div class="ct-list" id="ctList"></div>' +
+    '<h4 class="ct-sub">Dependen de</h4>' +
+    '<p class="note">Se cuentan los equipos que cuelgan del equipo de estas personas, en todos los niveles (sin contar el equipo de ellas mismas).</p>' +
+    '<div class="pf-teams" style="margin-top:6px">' + (cand.length ? cand.map(p => '<label><input type="checkbox" name="h" value="' + p.id + '"' + (cur.includes(p.id) ? ' checked' : '') + '> ' + esc(p.name) + ' <small class="muted">· ' + esc(teamName(p.team)) + '</small></label>').join('') : '<span class="note">No hay personas en equipos con equipos a cargo.</span>') + '</div>',
     '<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Guardar</button>',
-    f => { const ids = [...f.querySelectorAll('input[name=h]:checked')].map(i => i.value); commit(() => { S.settings.countHeads = ids; }); });
+    f => {
+      const ids = [...f.querySelectorAll('input[name=h]:checked')].map(i => i.value);
+      const shown = [...f.querySelectorAll('input[name=tm]')];
+      const ex = new Set(S.settings.countExclude || []);
+      shown.forEach(i => { if(i.checked) ex.delete(i.value); else ex.add(i.value); });
+      commit(() => { S.settings.countHeads = ids; S.settings.countExclude = [...ex].filter(id => S.teams.some(t => t.id === id)); });
+    },
+    f => {
+      const heads = () => [...f.querySelectorAll('input[name=h]:checked')].map(i => i.value);
+      const draw = () => { f.querySelectorAll('input[name=tm]').forEach(i => { if(i.checked) excl.delete(i.value); else excl.add(i.value); });
+        f.querySelector('#ctList').innerHTML = teamList(heads()); countLine(f); };
+      draw();
+      f.querySelectorAll('input[name=h]').forEach(i => i.addEventListener('change', draw));
+      f.querySelector('#ctList').addEventListener('change', () => countLine(f));
+      f.querySelector('#ctAll').addEventListener('click', () => { f.querySelectorAll('input[name=tm]').forEach(i => i.checked = true); countLine(f); });
+      f.querySelector('#ctNone').addEventListener('click', () => { f.querySelectorAll('input[name=tm]').forEach(i => i.checked = false); countLine(f); });
+    });
 }
-function countedTeams(){
-  const heads = countHeads();
+// equipos que cuentan en "Equipos": los que cuelgan del equipo de los responsables, menos los destildados
+// (all = true devuelve también los destildados, para mostrarlos en la lista)
+function countedTeams(headsArg, all){
+  const heads = headsArg || countHeads();
   const ours = ourTeams();
-  if(!heads.length) return {heads, teams: ours};
+  const excl = new Set(all ? [] : (S.settings.countExclude || []));
+  if(!heads.length) return {heads, teams: ours.filter(t => !excl.has(t.id))};
   const set = new Set();
   heads.forEach(h => { if(S.teams.some(t => t.id === h.team)) descendants(h.team).forEach(id => set.add(id)); });
   heads.forEach(h => set.delete(h.team)); // el equipo de cada responsable no se cuenta, aunque cuelgue del otro
-  return {heads, teams: ours.filter(t => set.has(t.id))};
+  return {heads, teams: ours.filter(t => set.has(t.id) && !excl.has(t.id))};
 }
 function ourPeople(){ return S.people.filter(p => !OFF_TEAMS.includes(p.team) && !isOutside(p.team)); }
 function descendants(id){ const out = []; childrenOf(id).forEach(c => { out.push(c.id); out.push(...descendants(c.id)); }); return out; }
