@@ -802,7 +802,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.01 · 01:50';
+const APP_VERSION = 'v2026.12.01 · 01:55';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -1497,11 +1497,14 @@ function areaStats(){
   const cpIds = new Set();
   S.teams.filter(t => AREAS[0][1].some(r => r.test(normName(t.name)))).forEach(t => { cpIds.add(t.id); descendants(t.id).forEach(id => cpIds.add(id)); });
   const cpHome = S.people.filter(p => (cpIds.has(p.team) || p.team === UN) && (p.company || HOME) === HOME).length; // Personal de Cloud Privada: asignados + sin asignar
-  const den = cpHome + nRet;
-  const pct = den ? (nRet * 100 / den) : 0;
-  const retiro = '<div class="stat area retiro" title="' + esc('Personas movidas a Retiro (ya no suman a MCH). El % es sobre Cloud Privada de Personal (Soporte & Operación + Diseño & Ingeniería + Sin asignar · Personal) más los que se van a retiro.') + '"><span>Retiro</span><span>' + nRet + '</span>' +
+  // Retiro separado por compañía: Personal con % sobre Cloud Privada Personal (sin terceros) + retiros de Personal; TMA solo la cantidad
+  const retP = membersOf(RETIRO).filter(p => (p.company || HOME) === HOME).length, retT = membersOf(RETIRO).filter(p => p.company === EXT).length, retO = nRet - retP - retT;
+  const den = cpHome + retP;
+  const pct = den ? (retP * 100 / den) : 0;
+  const retiro = '<div class="stat area retiro" title="' + esc('Personas movidas a Retiro (ya no suman a MCH). El % de Personal es sobre Cloud Privada de Personal sin terceros (Soporte & Operación + Diseño & Ingeniería + Sin asignar · Personal) más los de Personal que se van a retiro. TMA: solo la cantidad.') + '"><span>Retiro</span><span>' + nRet + '</span>' +
     (() => { const ok = membersOf(RETIRO).filter(p => p.retOk).length; return '<small class="area-extra ret-st"><b>' + ok + ' confirmados</b> · ' + (nRet - ok) + ' en análisis</small>'; })() +
-    '<small class="area-split"><b>' + pct.toFixed(1).replace('.', ',') + '% de Cloud Privada Personal</b></small><small class="area-extra">' + nRet + ' / (' + cpHome + ' + ' + nRet + ')</small></div>';
+    '<small class="area-split ret-co"><b class="co-p">Personal ' + retP + ' · ' + pct.toFixed(1).replace('.', ',') + '% de Cloud Privada Personal</b></small><small class="area-extra">' + retP + ' / (' + cpHome + ' + ' + retP + ')</small>' +
+    '<small class="area-split ret-co"><b class="co-t">TMA ' + retT + '</b>' + (retO ? '<b class="co-3">Terceros ' + retO + '</b>' : '') + '</small></div>';
   const bajas = '<div class="stat area baja" title="Personas en el recuadro Personal bajas (no suman a MCH)."><span>Bajas</span><span>' + membersOf(BAJA).length + '</span><small class="area-extra">en Personal bajas</small></div>';
   // Retiro + Bajas: % de salidas sobre la base de Personal de Cloud Privada (salidas / (Cloud Privada Personal + salidas))
   const nBaja = membersOf(BAJA).length, nOut = nRet + nBaja, denOut = cpHome + nOut;
