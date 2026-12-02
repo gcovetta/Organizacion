@@ -342,6 +342,10 @@ body.locked .drawer{display:none!important}
 .db-hm td{text-align:center;padding:7px 8px;border-radius:6px;font-variant-numeric:tabular-nums;min-width:44px}
 .db-hm td.c{cursor:pointer;font-weight:700}
 .db-hm td.c:hover{outline:2px solid var(--accent)}
+.hm-tip{position:fixed;z-index:60;max-width:300px;max-height:60vh;overflow:auto;padding:8px 10px;border-radius:8px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12px;pointer-events:none}
+.hm-tip-h{font-weight:800;color:var(--muted);margin-bottom:4px}
+.hm-tip ul{margin:0;padding-left:16px}.hm-tip li{margin:1px 0}
+.hm-tip-e{color:var(--muted)}
 .db-hm td.muted{color:var(--muted)}
 .db-row{display:grid;grid-template-columns:minmax(140px,240px) minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:13px;margin:6px 0}
 .db-bar{display:flex;height:22px;border-radius:4px;overflow:hidden;gap:2px;background:#ECECF3}
@@ -494,6 +498,8 @@ body.locked .drawer{display:none!important}
 .pf-add{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px;font-size:12px;color:var(--muted);font-weight:700}
 .pf-add select{margin-left:6px;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;max-width:320px}
 .pf-teams{display:flex;flex-wrap:wrap;gap:8px}
+.pf-lockrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pf-lockrow input{height:36px;min-width:240px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--surface);color:var(--ink);font:inherit}
 .ct-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ct-list{display:flex;flex-direction:column;gap:4px;max-height:42vh;overflow:auto;padding:8px;border-radius:12px;background:var(--surface-2)}
 .ct-team{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 6px;border-radius:8px;cursor:pointer}
@@ -1045,7 +1051,6 @@ async function startSupabase(){
   document.getElementById('notesBtn').hidden = false;
   listenRealtime();
   loadNotes();
-  loadPrefs();
   return SBDB;
 }
 document.getElementById('loginForm').addEventListener('submit', async e => {
@@ -2096,7 +2101,7 @@ function dbData(){
       let dev = 0;
       const cells = counts.map((v, i) => { const e = n * share[i]; dev += Math.abs(v - e); return {v, e, d: v - e}; });
       const idx = Math.round((1 - dev / (2 * n)) * 100);
-      return {t: x.t, n, cells, idx, multi: true, why: 'su mezcla de roles se aleja de la de los equipos multi-rol'};
+      return {t: x.t, m: x.m, n, cells, idx, multi: true, why: 'su mezcla de roles se aleja de la de los equipos multi-rol'};
     }
     // equipo específico: se espera un rol principal (sin contar al líder); el índice es el foco
     const spec = counts.map((v, i) => leadIds.includes(roles[i].id) ? 0 : v);
@@ -2104,7 +2109,7 @@ function dbData(){
     const others = spec.filter((v, i) => v && i !== ti).length;
     const cells = counts.map((v, i) => ({v, main: i === ti && top > 0, lead: leadIds.includes(roles[i].id)}));
     const idx = sn ? Math.round(top / sn * 100) : 100;
-    return {t: x.t, n, cells, idx, multi: false, main: top ? roles[ti] : null, why: 'equipo específico con ' + (others + 1) + ' roles distintos: solo ' + idx + '% es ' + (top ? roles[ti].label : '—')};
+    return {t: x.t, m: x.m, n, cells, idx, multi: false, main: top ? roles[ti] : null, why: 'equipo específico con ' + (others + 1) + ' roles distintos: solo ' + idx + '% es ' + (top ? roles[ti].label : '—')};
   });
   return {roles, tot, N, rows: rows.filter(r => r.n), hasMulti: multiT.length > 0};
 }
@@ -2130,6 +2135,7 @@ function hmFlaggedBy(tid, rid){ const v = (S.settings.hmFlag || {})[tid + '::' +
 function hmAccepted(tid, rid){ return !!((S.settings.hmOk || {})[tid + '::' + rid]); }
 function hmAcceptedBy(tid, rid){ const v = (S.settings.hmOk || {})[tid + '::' + rid]; return typeof v === 'string' ? shortName(v) : 'alguien'; }
 function renderDash(){
+  { const t = document.querySelector('.hm-tip'); if(t) t.hidden = true; }
   const v = $('#dashView');
   if(!DB_V.open){ v.hidden = true; return; }
   v.hidden = false;
@@ -2180,8 +2186,9 @@ function renderDash(){
         const nm = membersOf(r.t.id).filter(p => p.role === roles[i].id && p.mira).length;
         const mb = nm ? '<span class="hm-mira" title="' + nm + (nm === 1 ? ' persona marcada' : ' personas marcadas') + ' En la mira">' + ICON_MIRA + '<b>' + nm + '</b></span>' : '';
         const fl = hmFlagged(r.t.id, roles[i].id);
+        const who = (r.m || []).filter(p => p.role === roles[i].id).map(p => p.name).sort((a, b) => a.localeCompare(b, 'es'));
         const fb = '<button class="hm-flag-btn' + (fl ? ' on' : '') + '" data-act="hm-flag" data-nid="' + esc(nid) + '" aria-pressed="' + fl + '" title="' + (fl ? 'Marcado como desvío por ' + esc(hmFlaggedBy(r.t.id, roles[i].id)) + ' · tocá para quitar la marca' : 'Marcar como desvío (llamado de atención)') + '" aria-label="' + (fl ? 'Quitar marca de desvío de ' : 'Marcar como desvío ') + esc(r.t.name + ' · ' + roles[i].label) + '">!</button>';
-        return '<td class="c ' + (ok ? 'hm-ok hm-accepted' : hc) + (fl ? ' hm-flagged' : '') + ' has-nb" data-act="dash-cell" data-tid="' + r.t.id + '" data-rid="' + esc(roles[i].id) + '" title="' + esc(tip + (ok ? ' · marcado como bien' : '') + (nm ? ' · ' + nm + ' en la mira' : '') + (fl ? ' · ⚠ marcado como desvío' : '')) + '">' + cb + c.v + nb + mb + fb + '</td>'; }).join('') +
+        return '<td class="c ' + (ok ? 'hm-ok hm-accepted' : hc) + (fl ? ' hm-flagged' : '') + ' has-nb" data-act="dash-cell" data-tid="' + r.t.id + '" data-rid="' + esc(roles[i].id) + '" data-hmtip="' + esc(r.t.name + ' · ' + tip + (ok ? ' · marcado como bien' : '') + (nm ? ' · ' + nm + ' en la mira' : '') + (fl ? ' · ⚠ marcado como desvío' : '')) + '" data-hmwho="' + esc(who.join('\n')) + '">' + cb + c.v + nb + mb + fb + '</td>'; }).join('') +
       '<td class="muted">' + r.n + '</td><td style="font-weight:800;color:' + (r.idx < 70 ? 'var(--warn)' : 'var(--muted)') + '" title="' + esc(r.multi ? 'Parecido a la mezcla multi-rol' : 'Foco en ' + (r.main ? r.main.label : '—')) + '">' + r.idx + '</td></tr>').join('') +
     '<tr><td class="t muted">Tribu</td><td></td>' + tot.map(v => '<td class="muted">' + v + '</td>').join('') + '<td class="muted">' + N + '</td><td></td></tr></tbody></table></div></section>';
   // C · composición
@@ -2194,6 +2201,27 @@ function renderDash(){
     (hiddenRows.length ? '<div class="db-leg" style="margin-top:10px">Ocultos: ' + hiddenRows.map(r => '<button class="lv-chip" data-act="dash-show-c" data-tid="' + r.t.id + '" title="Volver a mostrar">' + esc(r.t.name) + ' ↺</button>').join('') + '</div>' : '') + '</section>';
   $('#dbBody').innerHTML = h;
 }
+// tooltip de la matriz: al pasar el mouse por una celda muestra quiénes la componen
+const hmTip = document.createElement('div'); hmTip.className = 'hm-tip'; hmTip.hidden = true; hmTip.setAttribute('role', 'tooltip'); document.body.appendChild(hmTip);
+function hmTipPlace(td){
+  const r = td.getBoundingClientRect(), w = hmTip.offsetWidth, h = hmTip.offsetHeight;
+  let x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+  let y = r.bottom + 8; if(y + h > innerHeight - 8) y = Math.max(8, r.top - h - 8);
+  hmTip.style.left = x + 'px'; hmTip.style.top = y + 'px';
+}
+$('#dashView').addEventListener('mouseover', e => {
+  const td = e.target.closest && e.target.closest('td[data-hmtip]');
+  if(!td){ hmTip.hidden = true; return; }
+  if(hmTip.dataset.for === td.dataset.tid + '::' + td.dataset.rid && !hmTip.hidden) return;
+  const who = td.dataset.hmwho ? td.dataset.hmwho.split('\n') : [];
+  hmTip.innerHTML = '<div class="hm-tip-h">' + esc(td.dataset.hmtip) + '</div>' +
+    (who.length ? '<ul>' + who.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '<div class="hm-tip-e">Nadie en esta celda</div>');
+  hmTip.dataset.for = td.dataset.tid + '::' + td.dataset.rid;
+  hmTip.hidden = false; hmTipPlace(td);
+});
+$('#dashView').addEventListener('mouseleave', () => { hmTip.hidden = true; });
+$('#dashView').addEventListener('scroll', () => { hmTip.hidden = true; }, true);
+$('#dashView').addEventListener('click', () => { hmTip.hidden = true; });
 $('#dashView').addEventListener('change', e => {
   const fk = e.target.dataset && e.target.dataset.dbf;
   if(fk && fk !== 'q'){ DB_V.f[fk] = e.target.value; renderDash(); const el = $('#dashView [data-dbf="' + fk + '"]'); if(el) el.focus(); return; }
@@ -2209,26 +2237,38 @@ $('#dashView').addEventListener('input', e => {
 $('#dashView').addEventListener('keydown', e => { if(e.key === 'Escape' && !dlg.open){ DB_V.open = false; renderDash(); } });
 
 /* ---------- consulta de preferencias de los líderes ---------- */
-const PREF = {view:false, loaded:false, missing:false, campaign:null, links:new Map(), busy:false};
+// las respuestas solo se leen con la clave de super usuario (la clave se guarda solo en memoria de esta pestaña)
+const PREF = {view:false, loaded:false, missing:false, campaign:null, links:new Map(), busy:false, pass:'', poll:null};
+const prefIsMissing = e => /does not exist|relation|schema cache|not find|could not find the function/i.test((e && e.message) || '') || ['42P01', '42883', 'PGRST205', 'PGRST202'].includes(e && e.code);
+const prefBadPass = e => (e && e.code === '28P01') || /clave incorrecta/i.test((e && e.message) || '');
+function prefLock(msg){
+  PREF.pass = ''; PREF.links = new Map(); PREF.loaded = false;
+  if(PREF.poll){ clearInterval(PREF.poll); PREF.poll = null; }
+  if(msg) toast(msg);
+  render();
+}
 async function loadPrefs(){
-  if(!sb) return;
+  if(!sb || !PREF.pass) return;
   const [c, l] = await Promise.all([
     sb.from('pref_campaign').select('*').eq('id', 1).maybeSingle(),
-    sb.from('pref_links').select('*')
+    sb.rpc('pref_admin_list', {p_pass: PREF.pass})
   ]);
+  if(l.error && prefBadPass(l.error)){ prefLock('Clave incorrecta'); return; }
   const err = c.error || l.error;
-  if(err){ PREF.missing = /does not exist|relation|schema cache|not find/i.test(err.message || '') || err.code === '42P01' || err.code === 'PGRST205'; PREF.loaded = true; render(); return; }
+  if(err){ PREF.missing = prefIsMissing(err); PREF.loaded = true; if(!PREF.missing) toast('No se pudieron cargar las respuestas.'); render(); return; }
   PREF.missing = false; PREF.loaded = true;
   PREF.campaign = c.data || {id:1, open:true, teams:[]};
   PREF.links = new Map((l.data || []).map(r => [r.person_id, r]));
-  if(!PREF.ch){
-    PREF.ch = sb.channel('preferencias').on('postgres_changes', {event:'*', schema:'public', table:'pref_links'}, p => {
-      if(p.eventType === 'DELETE'){ for(const [k, v] of PREF.links) if(v.token === p.old.token) PREF.links.delete(k); }
-      else PREF.links.set(p.new.person_id, p.new);
-      render();
-    }).subscribe();
-  }
+  // sin realtime (la tabla ya no es legible directo): refresco cada 20 s mientras la vista está abierta
+  if(!PREF.poll) PREF.poll = setInterval(() => { if(PREF.view && PREF.pass && !PREF.busy) loadPrefs(); }, 20000);
   render();
+}
+async function prefUnlock(pass){
+  if(!pass) return;
+  const {data, error} = await sb.rpc('pref_admin_ok', {p_pass: pass});
+  if(error){ if(prefIsMissing(error)){ PREF.missing = true; PREF.loaded = true; PREF.pass = pass; render(); } else toast('No se pudo verificar la clave.'); return; }
+  if(!data){ toast('Clave incorrecta'); const i = document.getElementById('pfPass'); if(i){ i.value = ''; i.focus(); } return; }
+  PREF.pass = pass; PREF.missing = false; PREF.loaded = false; renderPrefs(); await loadPrefs();
 }
 function prefLeaders(){
   const leadRoles = S.roles.filter(r => r.lead).map(r => r.id);
@@ -2259,8 +2299,8 @@ function prefInterest(teamId){
 async function prefMakeLinks(people){
   const rows = people.filter(p => !PREF.links.has(p.id)).map(p => ({person_id:p.id, name:p.name}));
   if(!rows.length) return 0;
-  const {data, error} = await sb.from('pref_links').insert(rows).select();
-  if(error){ toast('No se pudieron generar los links. Probá de nuevo.'); return 0; }
+  const {data, error} = await sb.rpc('pref_admin_make', {p_pass: PREF.pass, p_rows: rows});
+  if(error){ if(prefBadPass(error)) prefLock('La clave cambió: volvé a ingresarla'); else toast('No se pudieron generar los links. Probá de nuevo.'); return 0; }
   data.forEach(r => PREF.links.set(r.person_id, r));
   return data.length;
 }
@@ -2272,6 +2312,17 @@ function renderPrefs(){
   const v = $('#prefView');
   if(!PREF.view){ v.hidden = true; return; }
   v.hidden = false;
+  if(!PREF.pass){
+    $('#pfBar').innerHTML = '<h2>Preferencias de los líderes</h2><button class="btn lv-close" data-act="pf-close">Cerrar</button>';
+    $('#pfBody').innerHTML = '<section class="db-sec pf-lock"><h3>🔒 Protegido con clave de super usuario</h3>' +
+      '<p class="note">Las respuestas de los líderes solo se ven con la clave. Se pide cada vez que abrís el organigrama.</p>' +
+      '<form id="pfLockForm" class="pf-lockrow"><input id="pfPass" type="password" autocomplete="off" placeholder="Clave de super usuario" aria-label="Clave de super usuario">' +
+      '<button class="btn primary" type="submit">Ver respuestas</button></form></section>';
+    const f = $('#pfLockForm');
+    f.addEventListener('submit', e => { e.preventDefault(); prefUnlock($('#pfPass').value); });
+    setTimeout(() => { const i = $('#pfPass'); if(i) i.focus(); }, 0);
+    return;
+  }
   const leaders = prefLeaders(), teams = prefTeams();
   const answered = leaders.filter(p => (PREF.links.get(p.id) || {}).answered_at).length;
   const open = PREF.campaign ? PREF.campaign.open : true;
@@ -2280,10 +2331,12 @@ function renderPrefs(){
       '<span class="count">' + answered + ' de ' + leaders.length + ' respondieron</span>' +
       '<button class="btn" data-act="pf-toggle">' + (open ? 'Cerrar consulta' : 'Reabrir consulta') + '</button>' +
       '<button class="btn" data-act="pf-genall">Generar links faltantes</button>' +
-      '<button class="btn" data-act="pf-copyall">Copiar todos los links</button>' : '') +
+      '<button class="btn" data-act="pf-copyall">Copiar todos los links</button>' +
+      '<button class="btn" data-act="pf-setpass">Cambiar clave</button>' : '') +
+    '<button class="btn" data-act="pf-lock" title="Oculta las respuestas hasta que vuelvas a poner la clave">🔒 Bloquear</button>' +
     '<button class="btn lv-close" data-act="pf-close">Cerrar</button>';
   if(!PREF.loaded){ $('#pfBody').innerHTML = '<div class="lv-empty">Cargando…</div>'; return; }
-  if(PREF.missing){ $('#pfBody').innerHTML = '<section class="db-sec"><h3>Falta un paso en Supabase</h3><p class="note">Para usar la consulta hay que correr una vez el script <b>supabase-preferencias.sql</b> en Supabase › SQL Editor. Después tocá "Volver a intentar".</p><button class="btn" data-act="pf-reload">Volver a intentar</button></section>'; return; }
+  if(PREF.missing){ $('#pfBody').innerHTML = '<section class="db-sec"><h3>Falta un paso en Supabase</h3><p class="note">Para proteger las respuestas con clave hay que correr una vez el script <b>supabase-preferencias-clave.sql</b> en Supabase › SQL Editor (antes, cambiá la clave que figura en el script). Si la consulta todavía no existía, primero va <b>supabase-preferencias.sql</b>. Después tocá "Volver a intentar".</p><button class="btn" data-act="pf-reload">Volver a intentar</button></section>'; return; }
   prefSyncCampaign();
   const tn = id => { const t = S.teams.find(x => x.id === id); return t ? t.name : 'Equipo borrado'; };
   const others = S.people.filter(p => !leaders.includes(p) && !isOutside(p.team)).sort((a, b) => a.name.localeCompare(b.name, 'es'));
@@ -2334,7 +2387,25 @@ $('#prefView').addEventListener('keydown', e => { if(e.key === 'Escape' && !dlg.
 async function prefAction(act, el){
   const pid = el.dataset.pid, p = S.people.find(x => x.id === pid);
   if(act === 'pf-close'){ PREF.view = false; renderPrefs(); return; }
-  if(act === 'pf-reload'){ PREF.loaded = false; renderPrefs(); loadPrefs(); return; }
+  if(act === 'pf-reload'){ PREF.loaded = false; PREF.missing = false; renderPrefs(); loadPrefs(); return; }
+  if(act === 'pf-lock'){ prefLock(); renderPrefs(); return; }
+  if(act === 'pf-setpass'){
+    openDialog('Cambiar clave de super usuario',
+      '<label class="field">Clave actual<input name="o" type="password" required autocomplete="off"></label>' +
+      '<label class="field">Clave nueva<input name="p1" type="password" required minlength="6" autocomplete="off"></label>' +
+      '<label class="field">Repetila<input name="p2" type="password" required minlength="6" autocomplete="off"></label>' +
+      '<p class="note">Mínimo 6 caracteres. Avisales a los demás super usuarios.</p>',
+      '<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Guardar</button>',
+      f => {
+        const o = f.elements.o.value, a = f.elements.p1.value, b = f.elements.p2.value;
+        if(a !== b){ toast('Las claves nuevas no coinciden'); return false; }
+        sb.rpc('pref_admin_set', {p_old:o, p_new:a}).then(({error}) => {
+          if(error) toast(prefBadPass(error) ? 'La clave actual no es correcta' : 'No se pudo cambiar: ' + error.message);
+          else { PREF.pass = a; toast('Clave de super usuario actualizada'); }
+        });
+      });
+    return;
+  }
   if(PREF.busy) return; PREF.busy = true;
   try {
     if(act === 'pf-toggle'){
@@ -2351,7 +2422,7 @@ async function prefAction(act, el){
     } else if(act === 'pf-renew' && p){
       if(!confirm('¿Crear un link nuevo para ' + p.name + '? El anterior deja de funcionar y se borra su respuesta.')) return;
       const old = PREF.links.get(pid);
-      if(old){ const {error} = await sb.from('pref_links').delete().eq('token', old.token); if(error){ toast('No se pudo anular el link anterior.'); return; } PREF.links.delete(pid); }
+      if(old){ const {error} = await sb.rpc('pref_admin_delete', {p_pass: PREF.pass, p_token: String(old.token)}); if(error){ if(prefBadPass(error)) prefLock('La clave cambió: volvé a ingresarla'); else toast('No se pudo anular el link anterior.'); return; } PREF.links.delete(pid); }
       await prefMakeLinks([p]); const l = PREF.links.get(pid); if(l) await prefCopy(prefUrl(l.token), 'Link nuevo de ' + p.name + ' copiado');
     } else if(act === 'pf-assign' && p){
       const tid = el.dataset.tid; if(!S.teams.some(t => t.id === tid)){ toast('Ese equipo ya no existe'); return; }
@@ -2696,7 +2767,7 @@ document.addEventListener('click', e => {
   else if(act === 'of-clear'){ OF_FIELDS.forEach(([k]) => OF[k] = ''); renderTree(); renderPool(); renderOrgFilters(); renderSearchNav(); }
   else if(act === 'sn-next' || act === 'sn-prev'){ const l = searchHits(); if(l.length){ SN.i = (SN.i + (act === 'sn-next' ? 1 : -1) + l.length) % l.length; goToPerson(l[SN.i]); } }
   else if(act === 'theme'){ const d = document.documentElement, nt = d.dataset.theme === 'dark' ? 'light' : 'dark'; d.dataset.theme = nt; try { localStorage.setItem('organigrama-theme', nt); } catch(e){} render(); }
-  else if(act === 'pf-open'){ PREF.view = true; renderPrefs(); $('#prefView').focus(); if(!PREF.loaded) loadPrefs(); }
+  else if(act === 'pf-open'){ PREF.view = true; renderPrefs(); if(PREF.pass){ $('#prefView').focus(); if(!PREF.loaded) loadPrefs(); } }
   else if(act && act.startsWith('pf-')) prefAction(act, el);
   else if(act === 'dash-clear'){ DB_V.f = {}; renderDash(); }
   else if(act === 'dash-close'){ DB_V.open = false; renderDash(); }
