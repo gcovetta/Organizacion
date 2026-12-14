@@ -812,7 +812,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.14 · 13:05';
+const APP_VERSION = 'v2026.12.14 · 18:30';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2300,9 +2300,11 @@ function prefLeaders(){
   return S.people.filter(p => (leadRoles.includes(p.role) || extra.includes(p.id)) && !excl.includes(p.id) && !isOutside(p.team) && !OFF_TEAMS.includes(p.team))
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
+// Cloud Advisor (y los equipos que cuelgan de él) nunca se ofrece en la consulta
+function prefNeverIds(){ const ids = new Set(); S.teams.filter(t => /cloud advisor/.test(normName(t.name))).forEach(t => { ids.add(t.id); descendants(t.id).forEach(id => ids.add(id)); }); return ids; }
 function prefTeams(){
-  const off = S.settings.prefTeamsOff || [];
-  return ourTeams().filter(t => !off.includes(t.id)).map(t => ({id:t.id, name:t.name, desc:t.desc || '', resp:(t.resp || []).slice()}));
+  const off = S.settings.prefTeamsOff || [], never = prefNeverIds();
+  return ourTeams().filter(t => !off.includes(t.id) && !never.has(t.id)).map(t => ({id:t.id, name:t.name, desc:t.desc || '', resp:(t.resp || []).slice()}));
 }
 function prefUrl(token){ return location.origin + location.pathname.replace(/[^/]*$/, '') + 'preferencias.html?t=' + token; }
 // la lista de equipos que ven los líderes se mantiene igual a la del organigrama
@@ -2397,7 +2399,8 @@ function renderPrefs(){
   // equipos ofrecidos
   const off = S.settings.prefTeamsOff || [];
   h += '<section class="db-sec"><h3>Equipos que se ofrecen</h3><p class="note">Los líderes eligen entre los equipos marcados. La descripción que ven se carga en el lápiz de cada equipo.</p><div class="pf-teams">' +
-    ourTeams().map(t => '<label><input type="checkbox" data-pf="team" value="' + t.id + '"' + (off.includes(t.id) ? '' : ' checked') + '> ' + esc(t.name) + (t.desc ? '' : ' <small class="muted">(sin descripción)</small>') + '</label>').join('') + '</div></section>';
+    (() => { const never = prefNeverIds(); return ourTeams().map(t => never.has(t.id) ? '<label class="muted" title="Cloud Advisor no se ofrece en la consulta"><input type="checkbox" disabled> ' + esc(t.name) + ' <small>(no se ofrece)</small></label>' :
+      '<label><input type="checkbox" data-pf="team" value="' + t.id + '"' + (off.includes(t.id) ? '' : ' checked') + '> ' + esc(t.name) + (t.desc ? '' : ' <small class="muted">(sin descripción)</small>') + '</label>').join(''); })() + '</div></section>';
   $('#pfBody').innerHTML = h;
 }
 $('#prefView').addEventListener('change', e => {
