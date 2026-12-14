@@ -1817,21 +1817,37 @@ function groupedList(pk, m, drop, co){
   '</div>';
 }
 const PG_DEST = [['tma', 'TMA · sin asignar'], ['per', 'Sin asignar · Personal'], ['duda', 'TMA en duda']];
+// destinos para "Mover grupo": los otros recuadros con grupos y además cualquier equipo (de MCH o de las estructuras aparte, como B2B)
+function pgDestOptions(pk){
+  const opt = (v, l) => '<option value="' + esc(v) + '">' + esc(l) + '</option>';
+  const byName = (a, b) => a.name.localeCompare(b.name, 'es');
+  const ours = S.teams.filter(t => !isOutside(t.id)).sort(byName), outs = S.teams.filter(t => isOutside(t.id)).sort(byName);
+  return '<optgroup label="Recuadros">' + PG_DEST.filter(([k]) => k !== pk).map(([k, l]) => opt(k, l)).join('') + '</optgroup>' +
+    (outs.length ? '<optgroup label="Estructuras aparte (no suman a MCH)">' + outs.map(t => opt('team:' + t.id, t.name)).join('') + '</optgroup>' : '') +
+    (ours.length ? '<optgroup label="Equipos de MCH">' + ours.map(t => opt('team:' + t.id, t.name)).join('') + '</optgroup>' : '');
+}
 function pgroupDialog(pk, gi){
   const gs = pgroups(pk), isNew = gi == null, old = isNew ? '' : gs[gi];
   const where = pk === 'tma' ? 'TMA · sin asignar' : pk === 'per' ? 'Sin asignar · Personal' : 'TMA en duda';
   openDialog(isNew ? 'Nuevo grupo en ' + where : 'Grupo "' + old + '"',
     '<label class="field">Nombre del grupo<input name="g" required maxlength="60" value="' + esc(old) + '" placeholder="Ej: DBA, Networking, SO"></label>' +
     (isNew ? '' : '<p class="note">Si lo eliminás, sus personas quedan en "Sin grupo" (siguen en ' + where + ').</p>') +
-    (isNew ? '' : '<label class="field">Mover el grupo con toda su gente a<select name="dest">' + PG_DEST.filter(([k]) => k !== pk).map(([k, l]) => '<option value="' + k + '">' + esc(l) + '</option>').join('') + '</select></label>' +
-      '<p class="note">El grupo pasa entero, con el mismo nombre, y sus personas se mueven con él.</p>'),
+    (isNew ? '' : '<label class="field">Mover el grupo con toda su gente a<select name="dest">' + pgDestOptions(pk) + '</select></label>' +
+      '<p class="note">A otro recuadro: el grupo pasa entero, con el mismo nombre. A un equipo (de MCH o de una estructura aparte como B2B): sus personas pasan a ese equipo y el grupo se quita de acá.</p>'),
     (isNew ? '' : '<button class="btn danger" value="del" formnovalidate>Eliminar grupo</button><button class="btn" value="move" formnovalidate>Mover grupo</button>') +
     '<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">' + (isNew ? 'Crear' : 'Guardar') + '</button>',
     (f, v) => {
       const inPool = p => pk === 'tma' ? (p.team === UN && (p.company || HOME) === EXT) : pk === 'per' ? (p.team === UN && (p.company || HOME) === HOME) : p.team === DUDA;
       if(v === 'move'){
-        const dest = f.elements.dest.value, dl = (PG_DEST.find(([k]) => k === dest) || [])[1] || dest;
+        const dest = f.elements.dest.value;
         const who = S.people.filter(p => inPool(p) && p.pgrp === old);
+        if(dest.startsWith('team:')){ // a un equipo: la gente pasa al equipo y el grupo deja de existir en este recuadro
+          const tid = dest.slice(5), t = S.teams.find(x => x.id === tid); if(!t) return false;
+          commit(() => { const all = Object.assign({}, S.settings.pgroups || {}); all[pk] = gs.filter((_, i) => i !== gi); S.settings.pgroups = all;
+            who.forEach(x => { const p = S.people.find(y => y.id === x.id); if(!p) return; p.team = tid; delete p.pgrp; }); });
+          toast('Grupo "' + old + '" → ' + t.name + ' (' + who.length + (who.length === 1 ? ' persona)' : ' personas)')); return;
+        }
+        const dl = (PG_DEST.find(([k]) => k === dest) || [])[1] || dest;
         commit(() => { const all = Object.assign({}, S.settings.pgroups || {}); all[pk] = gs.filter((_, i) => i !== gi);
           const dg = pgroups(dest).slice(); if(!dg.some(x => x.toLowerCase() === old.toLowerCase())) dg.push(old); all[dest] = dg; S.settings.pgroups = all;
           who.forEach(x => { const p = S.people.find(y => y.id === x.id); if(!p) return;
