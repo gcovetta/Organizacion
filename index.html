@@ -648,6 +648,7 @@ body{overflow-x:clip}
 .lv-table tr.lv-filters th{top:39px;padding:4px 6px;background:var(--surface-2)}
 .lv-filters input,.lv-filters select{width:100%;min-width:70px;height:30px;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:0 6px;background:var(--surface);color:var(--ink);font:inherit;font-size:12px;font-weight:500}
 .lv-filters .on{border-color:var(--accent);box-shadow:0 0 0 2px #4B3FC933}
+.lv-filters .on.neg{border-color:#D14343;box-shadow:0 0 0 2px #D1434333}
 .direct-node{padding:10px 16px;border-radius:12px;border:2px solid var(--co-home);background:var(--surface);color:var(--ink);font:inherit;font-weight:800;font-size:14px;cursor:grab;white-space:nowrap}
 .direct-node.ext{border-color:var(--co-ext)}.direct-node.third{border-color:var(--co-3p)}
 .root.drop{outline:3px solid var(--accent);outline-offset:3px}
@@ -1900,7 +1901,7 @@ function renderPool(){
 
 /* ---------- lista de personas (vista de tabla editable) ---------- */
 const LV = {open:false, q:'', filter:'all', sort:'name', dir:1, pending:false, fTeam:null, fRole:null, cf:{}, ids:null, idsLabel:''};
-// filtros por columna: texto (contiene) o lista (igual a); '∅' = vacío
+// filtros por columna: texto (contiene) o lista (igual a); '∅' = vacío; con '!' adelante se excluye (no contiene / no es)
 const LV_TEXT = ['name', 'vendor', 'spec', 'title', 'manager', 'flag'];
 const LV_COLS = [
   ['name', 'Nombre'], ['role', 'Rol'], ['company', 'Compañía'], ['vendor', 'Proveedor'], ['team', 'Equipo'],
@@ -1935,9 +1936,12 @@ function lvRows(){
     if(LV.filter === 'flag' && !p.flag) return false;
     for(const k in LV.cf){
       const f = LV.cf[k]; if(!f) continue;
-      if(LV_TEXT.includes(k)){ const v = (p[k] || '').toString().toLowerCase(); if(f === '∅' ? v : !v.includes(f.toLowerCase())) return false; continue; }
-      const v = k === 'role' ? (hasRole(p) ? p.role : '') : k === 'company' ? (p.company || HOME) : k === 'skill' ? String(skillOf(p) || '') : k === 'team' ? (p.team || UN) : '';
-      if(f === '∅' ? v !== '' : v !== f) return false;
+      const neg = f.startsWith('!'), g = neg ? f.slice(1).trim() : f; if(!g) continue;
+      let hit;
+      if(LV_TEXT.includes(k)){ const v = (p[k] || '').toString().toLowerCase(); hit = g === '∅' ? !v : v.includes(g.toLowerCase()); }
+      else { const v = k === 'role' ? (hasRole(p) ? p.role : '') : k === 'company' ? (p.company || HOME) : k === 'skill' ? String(skillOf(p) || '') : k === 'team' ? (p.team || UN) : '';
+        hit = g === '∅' ? v === '' : k === 'role' && g === '@lead' ? leadRoleIds().includes(v) : v === g; }
+      if(hit === neg) return false;
     }
     if(!q) return true;
     return [p.name, p.title, p.manager, p.spec, p.vendor, p.company, hasRole(p) ? role(p.role).label : '', teamName(p.team)]
@@ -1958,13 +1962,17 @@ function lvCountHtml(rows){
   const sinRol = S.people.filter(p => !hasRole(p)).length;
   return rows.length + ' de ' + S.people.length + ' personas' + (sinRol ? ' · <b style="color:var(--warn)">' + sinRol + ' sin rol</b>' : '');
 }
+function lvfCls(k){ const f = LV.cf[k]; return f ? ' class="on' + (f.startsWith('!') ? ' neg' : '') + '"' : ''; }
 function lvFilterRow(){
-  const sel = (k, opts) => '<select id="lvf-' + k + '" data-lvf="' + k + '" aria-label="Filtrar por ' + k + '"' + (LV.cf[k] ? ' class="on"' : '') + '><option value="">Todos</option>' +
-    opts.map(([v, l]) => '<option value="' + esc(v) + '"' + (LV.cf[k] === v ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>';
+  const o = (k, v, l) => '<option value="' + esc(v) + '"' + (LV.cf[k] === v ? ' selected' : '') + '>' + esc(l) + '</option>';
+  // cada lista ofrece "Solo" (ver solo ese valor) y "Excluir" (todos menos ese valor)
+  const sel = (k, opts) => '<select id="lvf-' + k + '" data-lvf="' + k + '" aria-label="Filtrar por ' + k + '"' + lvfCls(k) + '><option value="">Todos</option>' +
+    '<optgroup label="Solo">' + opts.map(([v, l]) => o(k, v, l)).join('') + '</optgroup>' +
+    '<optgroup label="Excluir">' + opts.map(([v, l]) => o(k, '!' + v, 'Menos ' + l)).join('') + '</optgroup></select>';
   const teamIds = [...new Set(S.people.map(p => p.team || UN))];
   const cell = k => {
-    if(LV_TEXT.includes(k)) return '<input type="search" id="lvf-' + k + '" data-lvf="' + k + '" value="' + esc(LV.cf[k] || '') + '" placeholder="Filtrar…" aria-label="Filtrar por ' + k + '"' + (LV.cf[k] ? ' class="on"' : '') + '>';
-    if(k === 'role') return sel(k, S.roles.map(r => [r.id, r.label]).concat([['∅', 'Sin rol']]));
+    if(LV_TEXT.includes(k)) return '<input type="search" id="lvf-' + k + '" data-lvf="' + k + '" value="' + esc(LV.cf[k] || '') + '" placeholder="Filtrar… (!x excluye)" title="Texto: ver solo los que lo contienen. Con ! adelante (ej: !jefe) se excluyen los que lo contienen. ∅ = vacío · !∅ = con dato." aria-label="Filtrar por ' + k + '"' + lvfCls(k) + '>';
+    if(k === 'role') return sel(k, (leadRoleIds().length ? [['@lead', 'Líderes (todos los roles de líder)']] : []).concat(S.roles.map(r => [r.id, r.label]), [['∅', 'Sin rol']]));
     if(k === 'company') return sel(k, COMPANIES.map(c => [c, c]));
     if(k === 'skill') return sel(k, ['5','4','3','2','1'].map(v => [v, v]).concat([['∅', 'Sin evaluar']]));
     if(k === 'team') return sel(k, teamIds.map(id => [id, teamName(id)]).sort((a, b) => a[1].localeCompare(b[1], 'es')));
@@ -2001,7 +2009,7 @@ function renderListBody(){
   tb.innerHTML = lvBodyHtml(rows);
   $('#lvCount').innerHTML = lvCountHtml(rows);
   $('#lvClearCf').hidden = !lvCfActive();
-  document.querySelectorAll('[data-lvf]').forEach(x => x.classList.toggle('on', !!LV.cf[x.dataset.lvf]));
+  document.querySelectorAll('[data-lvf]').forEach(x => { const f = LV.cf[x.dataset.lvf] || ''; x.classList.toggle('on', !!f); x.classList.toggle('neg', f.startsWith('!')); });
 }
 function renderList(){
   const v = $('#listView');
