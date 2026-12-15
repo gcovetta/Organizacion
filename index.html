@@ -851,7 +851,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 01:00';
+const APP_VERSION = 'v2026.12.15 · 01:05';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -1602,15 +1602,16 @@ function specStats(){
     (miss.length ? '<span class="role-stat spec-miss' + sk('spec:∅', 'Sin especialidad (sin líderes ni gerentes)', miss) + '" title="Sin especialidad cargada. No cuenta a líderes ni gerentes."><i style="background:#9A9AAE"></i>Sin especialidad <b>' + miss.length + '</b></span>' : '') + '</div>';
 }
 function renderLegend(){
-  const totals = {};
-  ourPeople().forEach(p => totals[p.role] = (totals[p.role] || 0) + 1);
+  // solo la gente de la estructura de los responsables (Gastón Covetta y Néstor Vogel) más los sin asignar; no la que está con otros (Mercatilli, Monti, Lázaro…)
+  const totals = {}, sc = leadScope(), inScope = p => !sc || sc.has(p.team) || p.team === UN, ppl = ourPeople().filter(inScope);
+  ppl.forEach(p => totals[p.role] = (totals[p.role] || 0) + 1);
   $('#legend').innerHTML =
     '<span class="co-legend"><i style="border-color:var(--co-home)"></i>Personal</span>' +
     '<span class="co-legend"><i style="border-color:var(--co-ext)"></i>TMA</span>' +
     '<span class="co-legend"><i style="border-color:var(--co-3p)"></i>Terceros</span>' +
     (skillView
-      ? [1,2,3,4,5,0].map(k => '<span><i style="background:' + SKC[k] + '"></i>' + (k ? 'Skill ' + k : 'Sin evaluar') + ' · ' + S.people.filter(p => skillOf(p) === k).length + '</span>').join('')
-      : S.roles.map(r =>
+      ? [1,2,3,4,5,0].map(k => '<span><i style="background:' + SKC[k] + '"></i>' + (k ? 'Skill ' + k : 'Sin evaluar') + ' · ' + ppl.filter(p => skillOf(p) === k).length + '</span>').join('')
+      : S.roles.filter(r => totals[r.id]).map(r =>
     '<span><i style="background:' + esc(r.color) + '"></i>' + esc(r.short) + ' · ' + (totals[r.id] || 0) + '</span>').join(''));
 }
 document.addEventListener('change', e => {
