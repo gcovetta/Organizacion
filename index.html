@@ -912,7 +912,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 02:25';
+const APP_VERSION = 'v2026.12.15 · 02:30';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2422,8 +2422,8 @@ function pptWork(){
 }
 const PPT_MODELS = [
   {name:'Actual', desc:'Estructura como está hoy en el organigrama', apply(){}},
-  {name:'Opción 2', desc:'HARD, Hipervisores y Herramientas · KPI, Observabilidad y Modernización y Herramientas con Gastón', apply(w){
-    // HARD (cómputo + storage), Hipervisores (virtualización y contenedores), Herramientas (backup + Zabbix)
+  {name:'Opción 2', desc:'Cómputo y Storage, Hipervisores y Herramientas · KPI, Observabilidad y Modernización y Herramientas con Gastón', apply(w){
+    // Cómputo y Storage (antes HARD), Hipervisores (virtualización y contenedores), Herramientas (backup + Zabbix)
     const cvc = w.team('comput'), sb = w.team('storage'), kpi = w.team('observ'), mod = w.team('moderniz'), sop = w.team('soporte');
     const spec = p => normName(p.spec || '');
     const isHyp = p => /virtual|vmware|hipervis|hyper ?v|contenedor|container|kubern|openshift|docker|\bk8s\b|proxmox|nutanix/.test(spec(p));
@@ -2432,13 +2432,13 @@ const PPT_MODELS = [
     const ld = t => { const l = w.leads(t); return l.length ? ' · líder ' + l.join(', ') : ' · sin líder'; };
     if(cvc){
       const n0 = w.members(cvc).length;
-      const hard = w.split(cvc, 'HARD', p => !isHyp(p)); hard.sub = 'Cómputo y Storage';
+      const hard = w.split(cvc, 'Cómputo y Storage', p => !isHyp(p));
       w.rename(cvc, 'Hipervisores'); cvc.sub = 'Virtualización y Contenedores';
       const herr = {id: 'herramientas~', name: 'Herramientas', sub: 'Backup y Zabbix', parent: (sb || cvc).parent || null}; w.teams.push(herr);
       let toHerr = 0, toHerrZ = 0;
       if(sb){ toHerr = w.moveWhere(sb, herr, isBkp); w.moveWhere(sb, hard, () => true); w.removeIfEmpty(sb); }
       if(kpi) toHerrZ = w.moveWhere(kpi, herr, isZbx);
-      w.notes.push('Cómputo, Virt. y Contenedores (' + n0 + ') + Storage y Backup → HARD (' + w.members(hard).length + ld(hard) + ') · Hipervisores (' + w.members(cvc).length + ld(cvc) + ')');
+      w.notes.push('Cómputo, Virt. y Contenedores (' + n0 + ') + Storage y Backup → Cómputo y Storage (' + w.members(hard).length + ld(hard) + ') · Hipervisores (' + w.members(cvc).length + ld(cvc) + ')');
       w.notes.push('Herramientas (' + w.members(herr).length + ld(herr) + '): ' + toHerr + ' de Backup + ' + toHerrZ + ' de Zabbix');
       if(!w.members(herr).length) w.removeIfEmpty(herr);
     } else w.notes.push('No encontré el equipo de Cómputo');
