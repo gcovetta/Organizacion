@@ -851,7 +851,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 00:45';
+const APP_VERSION = 'v2026.12.15 · 00:50';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -1235,7 +1235,10 @@ function countedTeams(headsArg, all){
 }
 // Líderes: personas de nuestra estructura con un rol de líder (marcado como líder en Configuración, o que se llama Líder / Lead)
 function leadRoleIds(){ return S.roles.filter(r => r.lead || /l[ií]der|lead/i.test(r.label || '') || /l[ií]der|lead/i.test(r.short || '')).map(r => r.id); }
-function leadCandidates(){ const ids = leadRoleIds(); return ourPeople().filter(p => ids.includes(p.role)).sort((a, b) => a.name.localeCompare(b.name, 'es')); }
+// nunca aparecen en el recuadro Líderes (ni se cuentan): responsables de área y gerencia
+const LEAD_NEVER = ['lazaro', 'covetta', 'vogel', 'mercatilli', 'monti'];
+function leadNever(p){ const w = normName(p.name).split(' '); return LEAD_NEVER.some(x => w.includes(x)); }
+function leadCandidates(){ const ids = leadRoleIds(); return ourPeople().filter(p => ids.includes(p.role) && !leadNever(p)).sort((a, b) => a.name.localeCompare(b.name, 'es')); }
 function countedLeads(){ const ex = new Set(S.settings.leadExclude || []); return leadCandidates().filter(p => !ex.has(p.id)); }
 function leadStat(nT){
   const nL = countedLeads().length, max = nT + 1, bad = nL > max;
