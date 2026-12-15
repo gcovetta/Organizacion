@@ -330,6 +330,9 @@ body.locked .drawer{display:none!important}
 .ppt-card .sm{font-size:calc(1.05cqw * var(--ps,1));color:var(--muted);font-weight:600}
 .ppt-card .ft{margin-top:auto;display:flex;flex-direction:column;gap:.35cqw}
 .ppt-card .al{font-size:calc(1.05cqw * var(--ps,1));font-weight:700;color:var(--warn-strong)}
+.ppt-card .ld{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ppt-card .nm b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ppt-card .nm{flex:0 0 auto}
 .ppt-card .ln{display:flex;justify-content:space-between;gap:.6cqw;white-space:nowrap}
 .ppt-card .ln span:first-child{overflow:hidden;text-overflow:ellipsis}
 .ppt-card .al{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -859,7 +862,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 01:15';
+const APP_VERSION = 'v2026.12.15 · 01:20';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
