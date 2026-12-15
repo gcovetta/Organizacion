@@ -363,6 +363,10 @@ body.locked .drawer{display:none!important}
 .ppt-n2 .list .col{display:grid;gap:calc(.6cqw * var(--ps,1));min-height:0}
 .ppt-org .pc{background:var(--surface);border-radius:.8cqw;padding:calc(.55cqw * var(--ps,1)) .9cqw;display:flex;align-items:center;gap:.9cqw;min-height:0;overflow:hidden;border:1px solid transparent}
 .ppt-org .pc.warn{border-color:var(--warn-border)}
+.ppt-org .pc[draggable=true]{cursor:grab}
+.ppt-org .pc.dragging{opacity:.4}
+.ppt-org .pc.drop-before{box-shadow:0 -3px 0 0 var(--accent)}
+.ppt-org .pc.drop-after{box-shadow:0 3px 0 0 var(--accent)}
 .ppt-org .pc .ic{width:calc(2.3cqw * var(--ps,1));height:calc(2.3cqw * var(--ps,1));border-radius:.6cqw;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:var(--gc);background:color-mix(in srgb,var(--gc) 14%,transparent)}
 .ppt-org .pc .ic svg{width:62%;height:62%}
 .ppt-org .pc .nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(.2cqw * var(--ps,1))}
@@ -912,7 +916,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 02:30';
+const APP_VERSION = 'v2026.12.15 · 02:40';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2525,7 +2529,16 @@ function pptIcon(name){ const n = normName(name); const hit = PPT_IC.find(([re])
 function pptInitials(name){ const w = (name || '').split(/\s+/).filter(Boolean); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); }
 // equipos que van uno debajo del otro en la PPT (el segundo abajo del primero, en la misma columna)
 const PPT_PAIRS = [[/^ ?hard ?$|comput|virtual/, /hipervis|storage|backup/], [/kpi|observ/, /herramient/], [/\bdb\b|base de datos|datos/, /\bso\b|sistemas? operativ/], [/network/, /segur/]];
+function pptOrderKey(){ return (PPT_MODELS[PPT.model] || PPT_MODELS[0]).name; }
 function pptPack(teams, nCols){
+  // orden elegido a mano (arrastrando en la PPT): se respeta tal cual, columna por columna
+  const saved = ((S.settings.pptOrder || {})[pptOrderKey()] || []);
+  if(teams.some(t => saved.includes(t.id))){
+    const pos = t => { const i = saved.indexOf(t.id); return i < 0 ? 1e6 + teams.indexOf(t) : i; };
+    const ord = teams.slice().sort((a, b) => pos(a) - pos(b)), rows = Math.ceil(ord.length / nCols), cols = [];
+    for(let c = 0; c < nCols; c++) cols.push(ord.slice(c * rows, (c + 1) * rows));
+    return {rows: Math.max(1, rows), cols};
+  }
   const left = teams.slice(), blocks = [], take = re => { const i = left.findIndex(t => re.test(normName(t.name))); return i < 0 ? null : left.splice(i, 1)[0]; };
   left.filter(t => t.first).forEach(t => { left.splice(left.indexOf(t), 1); blocks.push([t]); });
   PPT_PAIRS.forEach(([a, b]) => { const x = take(a); if(!x) return; const y = take(b); blocks.push(y ? [x, y] : [x]); });
@@ -2545,7 +2558,7 @@ function pptRow(t){
   const dots = st.m.slice().sort((a, b) => ['Personal', 'TMA', 'Terceros'].indexOf(a.company || HOME) - ['Personal', 'TMA', 'Terceros'].indexOf(b.company || HOME))
     .map(p => '<i class="' + ((p.company || HOME) === EXT ? 't' : p.company === THIRD ? 'x' : 'p') + '"></i>').join('');
   const ld = st.leads.length ? esc(st.leads.map(p => p.name).join(', ')) : '<span class="no">Sin líder asignado</span>';
-  return '<div class="pc' + (warns.length ? ' warn' : '') + '"><div class="ic">' + pptIcon(t.name) + '</div><div class="nm"><b>' + esc(t.name) + (pptSub(t) ? ' <em>· ' + esc(pptSub(t)) + '</em>' : '') + '</b><small>' + ld + '</small>' +
+  return '<div class="pc' + (warns.length ? ' warn' : '') + '" draggable="true" data-ptid="' + esc(t.id) + '" title="Arrastrá para cambiar el orden"><div class="ic">' + pptIcon(t.name) + '</div><div class="nm"><b>' + esc(t.name) + (pptSub(t) ? ' <em>· ' + esc(pptSub(t)) + '</em>' : '') + '</b><small>' + ld + '</small>' +
     '<div class="dots">' + dots + '</div>' + (warns.length ? '<small class="al">⚠ ' + esc(warns.slice(0, 2).join(' · ')) + '</small>' : '') + '</div><div class="n">' + st.n + '<small>skill ' + pptNum(st.skill) + '</small></div></div>';
 }
 function renderPpt(){
@@ -2575,11 +2588,12 @@ function renderPptModel(v, md, notes){
   const panels = '<div class="ppt-cols" style="grid-template-columns:' + tpl + '">' + groups.map((g, i) => {
     const gp = S.people.filter(p => g.teams.some(t => t.id === p.team)), gl = nLeads(gp);
     const hd = g.head ? g.head.name : 'Otros equipos';
-    return '<div class="ppt-n2 g' + (i % 3) + '"><div class="hd"><div class="av">' + (g.head ? pptInitials(g.head.name) : '··') + '</div><div class="tt"><b>' + esc(hd) + '</b><span>' + (g.head ? esc(teamName(g.head.team)) : 'sin responsable') + '</span></div>' +
+    return '<div class="ppt-n2 g' + (i % 3) + '" data-g="' + i + '"><div class="hd"><div class="av">' + (g.head ? pptInitials(g.head.name) : '··') + '</div><div class="tt"><b>' + esc(hd) + '</b><span>' + (g.head ? esc(teamName(g.head.team)) : 'sin responsable') + '</span></div>' +
       '<div class="tot"><b>' + gp.length + '</b><span>' + g.teams.length + (g.teams.length === 1 ? ' equipo' : ' equipos') + ' · ' + gl + (gl === 1 ? ' líder' : ' líderes') + '</span></div></div>' +
       '<div class="list" style="grid-template-columns:repeat(' + sub[i] + ',minmax(0,1fr))">' + packs[i].cols.map(c => '<div class="col" style="grid-template-rows:repeat(' + rows + ',minmax(0,1fr))">' + c.map(pptRow).join('') + '</div>').join('') + '</div></div>';
   }).join('') + '</div>';
   v.innerHTML = '<div class="ppt-top"><span class="pg">Modelo</span><div class="ppt-models" role="tablist">' + PPT_MODELS.map((x, i) => '<button class="' + (i === PPT.model ? 'on' : '') + '" role="tab" aria-selected="' + (i === PPT.model) + '" data-act="ppt-model" data-i="' + i + '" title="' + esc(x.desc) + '">' + esc(x.name) + '</button>').join('') + '</div><span class="sp"></span>' +
+    (((S.settings.pptOrder || {})[pptOrderKey()] || []).length ? '<button class="btn" data-act="ppt-order-reset" title="Vuelve al orden automático de este modelo">Orden automático</button>' : '') +
     '<button class="btn" data-act="count-heads" title="Elegir de quién dependen los equipos y cuáles se cuentan">Elegir equipos</button>' +
     '<button class="btn" data-act="ppt-full" title="Pantalla completa">Pantalla completa</button><button class="btn" data-act="ppt-close">Cerrar</button></div>' +
     (notes.length ? '<div class="ppt-notes"><b>Cambios respecto de la estructura actual</b>' + notes.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : '') +
@@ -2589,6 +2603,30 @@ function renderPptModel(v, md, notes){
     (ldOut.length ? '<span title="' + esc(ldOut.map(p => p.name + ' · ' + teamName(p.team)).join('\n')) + '">' + ldOut.length + (ldOut.length === 1 ? ' líder fuera de estos equipos: ' : ' líderes fuera de estos equipos: ') + esc(ldOut.map(p => p.name + ' (' + teamName(p.team) + ')').join(', ')) + '</span>' : '') +
     '<span>No suman: Retiro ' + membersOf(RETIRO).length + ' · VO - B2B ' + S.people.filter(p => isOutside(p.team)).length + '</span></div></div>';
 }
+// reordenar bloques arrastrando (solo dentro de la columna de un mismo responsable)
+let pptDrag = null;
+$('#pptView').addEventListener('dragstart', e => {
+  const c = e.target.closest && e.target.closest('.pc[data-ptid]'); if(!c) return;
+  pptDrag = {id: c.dataset.ptid, g: c.closest('.ppt-n2').dataset.g}; c.classList.add('dragging');
+  try { e.dataTransfer.setData('text/plain', 'ppt'); e.dataTransfer.effectAllowed = 'move'; } catch(err){}
+});
+$('#pptView').addEventListener('dragend', () => { pptDrag = null; document.querySelectorAll('.pc.dragging,.pc.drop-before,.pc.drop-after').forEach(x => x.classList.remove('dragging', 'drop-before', 'drop-after')); });
+$('#pptView').addEventListener('dragover', e => {
+  if(!pptDrag) return; const c = e.target.closest && e.target.closest('.pc[data-ptid]');
+  document.querySelectorAll('.pc.drop-before,.pc.drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+  if(!c || c.dataset.ptid === pptDrag.id || c.closest('.ppt-n2').dataset.g !== pptDrag.g) return;
+  e.preventDefault(); const r = c.getBoundingClientRect(); c.classList.add(e.clientY < r.top + r.height / 2 ? 'drop-before' : 'drop-after');
+});
+$('#pptView').addEventListener('drop', e => {
+  if(!pptDrag) return; const c = e.target.closest && e.target.closest('.pc[data-ptid]');
+  if(!c || c.dataset.ptid === pptDrag.id || c.closest('.ppt-n2').dataset.g !== pptDrag.g){ if(c && c.closest('.ppt-n2').dataset.g !== pptDrag.g) toast('Los bloques se ordenan dentro de la columna de cada responsable'); return; }
+  e.preventDefault();
+  const r = c.getBoundingClientRect(), after = e.clientY >= r.top + r.height / 2;
+  const ids = [...$('#pptView').querySelectorAll('.ppt-n2 .pc[data-ptid]')].map(x => x.dataset.ptid).filter(id => id !== pptDrag.id);
+  ids.splice(ids.indexOf(c.dataset.ptid) + (after ? 1 : 0), 0, pptDrag.id);
+  const k = pptOrderKey(); pptDrag = null;
+  commit(() => { S.settings.pptOrder = Object.assign({}, S.settings.pptOrder || {}, {[k]: ids}); });
+});
 $('#pptView').addEventListener('keydown', e => {
   if(dlg.open) return;
   if(e.key === 'Escape'){ if(document.fullscreenElement || document.webkitFullscreenElement) return; PPT.open = false; renderPpt(); }
@@ -3126,6 +3164,7 @@ document.addEventListener('click', e => {
   else if(act === 'list-clear-cf'){ LV.cf = {}; renderList(); }
   else if(act === 'dash-open'){ DB_V.open = true; renderDash(); $('#dashView').focus(); }
   else if(act === 'ppt-open'){ PPT.open = true; renderPpt(); $('#pptView').focus(); }
+  else if(act === 'ppt-order-reset'){ const k = pptOrderKey(); commit(() => { const o = Object.assign({}, S.settings.pptOrder || {}); delete o[k]; S.settings.pptOrder = o; }); toast('Orden automático en ' + k); }
   else if(act === 'ppt-model'){ PPT.model = +el.dataset.i || 0; renderPpt(); $('#pptView').focus(); }
   else if(act === 'ppt-close'){ PPT.open = false; if(document.fullscreenElement) document.exitFullscreen(); renderPpt(); }
   else if(act === 'ppt-full'){ const r = $('#pptView'); if(document.fullscreenElement) document.exitFullscreen(); else if(r.requestFullscreen) r.requestFullscreen(); r.focus(); }
