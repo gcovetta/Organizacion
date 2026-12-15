@@ -368,6 +368,7 @@ body.locked .drawer{display:none!important}
 .ppt-org .pc .nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(.2cqw * var(--ps,1))}
 .ppt-org .pc .nm b{font-size:calc(1.2cqw * var(--ps,1));font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ppt-org .pc .nm small{font-size:calc(.95cqw * var(--ps,1));color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ppt-org .pc .nm b em{font-style:normal;font-weight:700;color:var(--muted)}
 .ppt-org .pc .nm small .no{color:var(--warn-strong)}
 .ppt-org .pc .nm small.al{color:var(--warn-strong);font-weight:700}
 .ppt-org .pc .dots{display:flex;flex-wrap:wrap;gap:calc(.22cqw * var(--ps,1))}
@@ -911,7 +912,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 02:00';
+const APP_VERSION = 'v2026.12.15 · 02:10';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2421,35 +2422,35 @@ function pptWork(){
 }
 const PPT_MODELS = [
   {name:'Actual', desc:'Estructura como está hoy en el organigrama', apply(){}},
-  {name:'Opción 2', desc:'Networking y Seguridad separados · HARD, Hipervisores y Herramientas', apply(w){
-    const ns = w.team('networking', 'segur');
-    if(!ns){ w.notes.push('No encontré el equipo Networking y Seguridad'); return; }
-    const before = w.members(ns).length;
-    w.rename(ns, 'Networking');
-    const seg = w.split(ns, 'Seguridad', p => /\bf5\b/i.test(p.spec || ''));
-    const julian = w.person('julian', 'mascia'), marcos = w.person('marcos', 'dellajiustina');
-    w.move(julian, seg); w.move(marcos, ns);
-    w.notes.push('Networking y Seguridad (' + before + ') → Networking con ' + (marcos ? marcos.name : 'Marcos') + ' (' + w.members(ns).length + ') + Seguridad con ' + (julian ? julian.name : 'Julián') + ' (' + w.members(seg).length + ', especialidad F5)');
-    if(!julian) w.notes.push('No encontré a Julián Mascia'); if(!marcos) w.notes.push('No encontré a Marcos Dellajiustina');
-    // HARD (cómputo + storage), Hipervisores (virtualización y contenedores), Herramientas (backup + Zabbix); KPI y Observabilidad con el resto
-    const cvc = w.team('comput'), sb = w.team('storage'), kpi = w.team('observ');
+  {name:'Opción 2', desc:'HARD, Hipervisores y Herramientas · KPI, Observabilidad y Modernización con Gastón', apply(w){
+    // HARD (cómputo + storage), Hipervisores (virtualización y contenedores), Herramientas (backup + Zabbix)
+    const cvc = w.team('comput'), sb = w.team('storage'), kpi = w.team('observ'), mod = w.team('moderniz'), sop = w.team('soporte');
     const spec = p => normName(p.spec || '');
     const isHyp = p => /virtual|vmware|hipervis|hyper ?v|contenedor|container|kubern|openshift|docker|\bk8s\b|proxmox|nutanix/.test(spec(p));
     const isBkp = p => /backup|respaldo|commvault|veeam|netbackup|avamar|data ?protector/.test(spec(p));
     const isZbx = p => /zabbix|sabbix/.test(spec(p));
+    const ld = t => { const l = w.leads(t); return l.length ? ' · líder ' + l.join(', ') : ' · sin líder'; };
     if(cvc){
       const n0 = w.members(cvc).length;
-      const hard = w.split(cvc, 'HARD', p => !isHyp(p));
+      const hard = w.split(cvc, 'HARD', p => !isHyp(p)); hard.sub = 'Cómputo y Storage';
       w.rename(cvc, 'Hipervisores');
-      const herr = {id: 'herramientas~', name: 'Herramientas', parent: (sb || kpi || cvc).parent || null}; w.teams.push(herr);
-      let fromSb = 0, toHerr = 0, toHerrZ = 0;
-      if(sb){ toHerr = w.moveWhere(sb, herr, isBkp); fromSb = w.moveWhere(sb, hard, () => true); w.removeIfEmpty(sb); }
-      if(kpi){ toHerrZ = w.moveWhere(kpi, herr, isZbx); w.rename(kpi, 'KPI y Observabilidad'); }
-      const ld = t => { const l = w.leads(t); return l.length ? ' · líder ' + l.join(', ') : ' · sin líder'; };
+      const herr = {id: 'herramientas~', name: 'Herramientas', sub: 'Backup y Zabbix', parent: (sb || cvc).parent || null}; w.teams.push(herr);
+      let toHerr = 0, toHerrZ = 0;
+      if(sb){ toHerr = w.moveWhere(sb, herr, isBkp); w.moveWhere(sb, hard, () => true); w.removeIfEmpty(sb); }
+      if(kpi) toHerrZ = w.moveWhere(kpi, herr, isZbx);
       w.notes.push('Cómputo, Virt. y Contenedores (' + n0 + ') + Storage y Backup → HARD (' + w.members(hard).length + ld(hard) + ') · Hipervisores (' + w.members(cvc).length + ld(cvc) + ')');
-      w.notes.push('Herramientas (' + w.members(herr).length + ld(herr) + '): ' + toHerr + ' de Backup + ' + toHerrZ + ' de Zabbix' + (kpi ? ' · KPI y Observabilidad queda con ' + w.members(kpi).length : ''));
+      w.notes.push('Herramientas (' + w.members(herr).length + ld(herr) + '): ' + toHerr + ' de Backup + ' + toHerrZ + ' de Zabbix');
       if(!w.members(herr).length) w.removeIfEmpty(herr);
     } else w.notes.push('No encontré el equipo de Cómputo');
+    // KPI y Observabilidad suma Modernización y pasa a depender de Gastón
+    if(kpi){
+      const nm = mod ? w.moveWhere(mod, kpi, () => true) : 0; if(mod) w.removeIfEmpty(mod);
+      w.rename(kpi, 'KPI, Observabilidad y Modernización');
+      const gaston = countHeads().find(p => /covetta/.test(normName(p.name)));
+      if(gaston && gaston.team) kpi.parent = gaston.team;
+      w.notes.push('KPI y Observabilidad + Modernización (' + nm + ') → KPI, Observabilidad y Modernización (' + w.members(kpi).length + ld(kpi) + '), ahora con ' + (gaston ? gaston.name : 'Gastón'));
+    }
+    if(sop) sop.first = true; // Soporte Servicios primero en la columna de Néstor
   }}
 ];
 // dibuja la PPT con los equipos y personas del modelo elegido, y después deja todo como estaba
@@ -2526,6 +2527,7 @@ function pptInitials(name){ const w = (name || '').split(/\s+/).filter(Boolean);
 const PPT_PAIRS = [[/^ ?hard ?$|comput|virtual/, /hipervis|storage|backup/], [/kpi|observ/, /herramient/], [/\bdb\b|base de datos|datos/, /\bso\b|sistemas? operativ/], [/network/, /segur/]];
 function pptPack(teams, nCols){
   const left = teams.slice(), blocks = [], take = re => { const i = left.findIndex(t => re.test(normName(t.name))); return i < 0 ? null : left.splice(i, 1)[0]; };
+  left.filter(t => t.first).forEach(t => { left.splice(left.indexOf(t), 1); blocks.push([t]); });
   PPT_PAIRS.forEach(([a, b]) => { const x = take(a); if(!x) return; const y = take(b); blocks.push(y ? [x, y] : [x]); });
   left.forEach(t => blocks.push([t]));
   // se reparten en columnas sin cortar un par entre dos columnas
@@ -2540,7 +2542,7 @@ function pptRow(t){
   const dots = st.m.slice().sort((a, b) => ['Personal', 'TMA', 'Terceros'].indexOf(a.company || HOME) - ['Personal', 'TMA', 'Terceros'].indexOf(b.company || HOME))
     .map(p => '<i class="' + ((p.company || HOME) === EXT ? 't' : p.company === THIRD ? 'x' : 'p') + '"></i>').join('');
   const ld = st.leads.length ? esc(st.leads.map(p => p.name).join(', ')) : '<span class="no">Sin líder asignado</span>';
-  return '<div class="pc' + (warns.length ? ' warn' : '') + '"><div class="ic">' + pptIcon(t.name) + '</div><div class="nm"><b>' + esc(t.name) + '</b><small>' + ld + '</small>' +
+  return '<div class="pc' + (warns.length ? ' warn' : '') + '"><div class="ic">' + pptIcon(t.name) + '</div><div class="nm"><b>' + esc(t.name) + (t.sub ? ' <em>· ' + esc(t.sub) + '</em>' : '') + '</b><small>' + ld + '</small>' +
     '<div class="dots">' + dots + '</div>' + (warns.length ? '<small class="al">⚠ ' + esc(warns.slice(0, 2).join(' · ')) + '</small>' : '') + '</div><div class="n">' + st.n + '<small>skill ' + pptNum(st.skill) + '</small></div></div>';
 }
 function renderPpt(){
