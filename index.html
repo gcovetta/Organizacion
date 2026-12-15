@@ -912,7 +912,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 02:15';
+const APP_VERSION = 'v2026.12.15 · 02:20';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2433,7 +2433,7 @@ const PPT_MODELS = [
     if(cvc){
       const n0 = w.members(cvc).length;
       const hard = w.split(cvc, 'HARD', p => !isHyp(p)); hard.sub = 'Cómputo y Storage';
-      w.rename(cvc, 'Hipervisores');
+      w.rename(cvc, 'Hipervisores'); cvc.sub = 'Virtualización y Contenedores';
       const herr = {id: 'herramientas~', name: 'Herramientas', sub: 'Backup y Zabbix', parent: (sb || cvc).parent || null}; w.teams.push(herr);
       let toHerr = 0, toHerrZ = 0;
       if(sb){ toHerr = w.moveWhere(sb, herr, isBkp); w.moveWhere(sb, hard, () => true); w.removeIfEmpty(sb); }
