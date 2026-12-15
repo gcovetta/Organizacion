@@ -393,6 +393,33 @@ body.locked .drawer{display:none!important}
 .ppt-notes span{font-weight:700;color:var(--accent)}
 .ppt-view:has(.ppt-notes) .ppt-slide,.ppt-view:has(.ppt-notes) .ppt-top{width:min(100%,calc((100vh - 190px) * 16 / 9))}
 [data-theme=dark] .ppt-notes span{color:#AFA9EC}
+.ppt-flowwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.ppt-flow{width:100%;height:100%;max-height:100%}
+.ppt-flow .fl-area{fill:none;stroke:var(--line);stroke-width:.8;stroke-dasharray:6 4}
+.ppt-flow .fl-plat{fill:none;stroke:var(--line);stroke-width:.6;stroke-dasharray:3 3}
+.ppt-flow .fl-s{font-size:11px;fill:var(--muted);font-weight:700;text-anchor:middle;dominant-baseline:central}
+.ppt-flow .fl-s.l{text-anchor:start}.ppt-flow .fl-s.r{text-anchor:end}
+.ppt-flow .fl-t{font-size:13px;font-weight:800;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.ppt-flow .fl-n rect{stroke-width:1}
+.ppt-flow .fl-n.g0 rect{fill:color-mix(in srgb,#534AB7 16%,var(--surface));stroke:#534AB7}
+.ppt-flow .fl-n.g1 rect{fill:color-mix(in srgb,#0F6E56 16%,var(--surface));stroke:#0F6E56}
+.ppt-flow .fl-n.g2 rect{fill:color-mix(in srgb,#854F0B 16%,var(--surface));stroke:#854F0B}
+.ppt-flow .fl-n.ext rect{fill:color-mix(in srgb,var(--muted) 14%,var(--surface));stroke:var(--muted)}
+.ppt-flow .fl-n.none rect{fill:none;stroke:var(--line);stroke-dasharray:3 3}.ppt-flow .fl-n.none text{fill:var(--muted)}
+.ppt-flow .fl-p circle{fill:var(--surface);stroke:var(--muted);stroke-width:.8}.ppt-flow .fl-p text{font-size:10px;font-weight:800;fill:var(--muted);text-anchor:middle;dominant-baseline:central}
+.ppt-flow .fl-e{fill:none;stroke:var(--muted);stroke-width:1.3}
+.ppt-flow .fl-e.x{stroke:var(--warn-strong);stroke-width:2}
+.ppt-flow .fl-e.f2{stroke-dasharray:5 4}
+.ppt-flow .fl-e.off{opacity:.25}
+.ppt-flow .fl-e.prov{stroke-dasharray:3 3}
+[data-theme=dark] .ppt-flow .fl-n.g0 rect{stroke:#AFA9EC}[data-theme=dark] .ppt-flow .fl-n.g1 rect{stroke:#5DCAA5}[data-theme=dark] .ppt-flow .fl-n.g2 rect{stroke:#EF9F27}
+.fl-lg{display:flex;flex-wrap:wrap;gap:.4cqw 1.2cqw;align-items:center}
+.ppt-foot .fl-lg span{display:inline-flex;align-items:center;gap:.4cqw;width:auto;height:auto;margin:0;background:none;border-radius:0;vertical-align:middle}
+.fl-lg i{width:.9cqw;height:.9cqw;border-radius:3px;display:inline-block;margin:0!important}
+.fl-lg i.g0{background:#7F77DD}.fl-lg i.g1{background:#1D9E75}.fl-lg i.g2{background:#BA7517}.fl-lg i.ext{background:var(--muted)}
+.fl-lg b{display:inline-block;width:1.8cqw;border-top:2px solid var(--muted)}.fl-lg b.x{border-top-color:var(--warn-strong)}.fl-lg b.f2{border-top-style:dashed}
+.fl-lg em{font-style:normal;font-size:.8cqw;font-weight:800;border:1px solid var(--muted);border-radius:50%;width:1.3cqw;height:1.3cqw;display:inline-flex;align-items:center;justify-content:center}
+.fl-foot strong{color:var(--warn-strong);font-size:1.3cqw}
 .ppt-empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:1.6cqw}
 .lv-n2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 24px;background:var(--surface);border-bottom:1px solid var(--soft-line);font-size:13px}
 .lv-n2 .lbl{font-weight:800;color:var(--muted);margin-right:4px}
@@ -916,7 +943,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 03:00';
+const APP_VERSION = 'v2026.12.15 · 03:15';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2402,7 +2429,7 @@ $('#dashView').addEventListener('keydown', e => { if(e.key === 'Escape' && !dlg.
 
 /* ---------- PPT: vista ejecutiva por equipos N3 ---------- */
 // N2 = equipos del primer nivel debajo de la tribu (sin las estructuras aparte); N3 = los que cuelgan de cada N2
-const PPT = {open:false, model:0};
+const PPT = {open:false, model:0, view:'org'};
 /* ---------- modelos para evaluar en la PPT ----------
    Cada modelo arma una copia de equipos y personas y le aplica cambios. No toca los datos reales.
    Para agregar uno: sumar un objeto a PPT_MODELS con name, desc y apply(w), usando las ayudas de w. */
@@ -2569,6 +2596,65 @@ function pptRow(t){
   return '<div class="pc' + (warns.length ? ' warn' : '') + '" draggable="true" data-ptid="' + esc(t.id) + '" title="Arrastrá para cambiar el orden"><div class="ic">' + pptIcon(t.name) + '</div><div class="nm"><b>' + esc(t.name) + (pptSub(t) ? ' <em>· ' + esc(pptSub(t)) + '</em>' : '') + '</b><small>' + ld + '</small>' +
     '<div class="dots">' + dots + '</div>' + (warns.length ? '<small class="al">⚠ ' + esc(warns.slice(0, 2).join(' · ')) + '</small>' : '') + '</div><div class="n">' + st.n + '<small>skill ' + pptNum(st.skill) + '</small></div></div>';
 }
+/* ---------- vista de flujos de trabajo ----------
+   Cada caja es una función (no un equipo). Se pinta del color del responsable del equipo que la tiene en el modelo elegido.
+   Las líneas naranjas son vínculos que cruzan de un responsable al otro. */
+const FL_ROLES = {
+  ing:{l:['Ingeniería Cloud'], re:[/ingenieria cloud/], x:160, y:44, w:170, h:44, p:1},
+  redes:{l:['Redes autónomas e IA'], re:[/redes autonom/], x:430, y:44, w:210, h:44, p:1},
+  hip:{l:['Hipervisores'], re:[/hipervis/, /virtual|contenedor/], x:164, y:176, w:92, h:50, p:1},
+  netw:{l:['Networking'], re:[/network/], x:268, y:176, w:96, h:50, p:1},
+  cys:{l:['Cómputo y', 'storage'], re:[/computo y storage|^ ?hard ?$/, /comput/, /storage/], x:376, y:176, w:100, h:50, p:1},
+  db:{l:['DB'], re:[/\bdb\b|base de datos/], x:488, y:176, w:66, h:50, p:1},
+  so:{l:['SO'], re:[/\bso\b|sistemas? operativ/], x:566, y:176, w:86, h:50, p:1},
+  int:{l:['Integración de servicios'], re:[/integracion/], x:166, y:306, w:214, h:44},
+  ciclo:{l:['Ciclo de vida', 'de activos'], re:[/ciclo de vida|activo/], x:392, y:306, w:120, h:50, p:1},
+  sop:{l:['Soporte de', 'servicios'], re:[/soporte/], x:524, y:306, w:132, h:50},
+  kpi:{l:['KPI y Observabilidad'], sub:'mide toda la plataforma', re:[/kpi|observ/], x:152, y:394, w:318, h:50},
+  herr:{l:['Herramientas'], sub:'Backup y Zabbix', re:[/herramient/, /backup/], x:496, y:394, w:160, h:50}
+};
+const FL_EXT = {arq:{l:'Arquitectura', x:20, y:44, h:44}, prov:{l:'Proveedores', x:20, y:176, h:50}, cli:{l:'Cliente', x:20, y:306, h:44}};
+// [desde, hasta, recorrido, fase 2 (gradual)]
+const FL_EDGES = [
+  ['arq', 'ing', 'M120 66 H156'], ['arq', 'redes', 'M70 44 V12 H500 V40'],
+  ['redes', 'ing', 'M430 66 H334', 0, 1], ['ing', 'hip', 'M210 88 V172'], ['ing', 'netw', 'M296 88 V172'], ['ing', 'int', 'M175 88 V140 H152 V316 H162', 0, 1],
+  ['redes', 'netw', 'M600 92 V134 H346 V172'], ['redes', 'hip', 'M346 134 H232 V172', 1], ['redes', 'int', 'M262 134 V302', 1],
+  ['cli', 'int', 'M120 328 H162'], ['cli', 'sop', 'M70 350 V376 H590 V360'], ['cli', 'ciclo', 'M452 376 V360'],
+  ['ciclo', 'cys', 'M426 306 V230'], ['ciclo', 'netw', 'M400 306 V286 H330 V230'],
+  ['sop', 'db', 'M540 306 V230'], ['sop', 'so', 'M610 306 V230'], ['sop', 'cys', 'M530 306 V272 H462 V230'],
+  ['kpi', 'herr', 'M474 419 H492', 0, 1]
+];
+function pptFlow(groups){
+  const gOf = new Map(); groups.forEach((g, i) => g.teams.forEach(t => gOf.set(t.id, i)));
+  const all = groups.flatMap(g => g.teams), used = new Set(), own = {};
+  // a cada función le toca el primer equipo cuyo nombre coincide (se prueban las expresiones en orden)
+  Object.entries(FL_ROLES).forEach(([k, r]) => { for(const re of r.re){ const t = all.find(x => re.test(normName(x.name)) && (!used.has(x.id) || k === 'cys' || k === 'herr' || k === 'hip')); if(t){ own[k] = t; used.add(t.id); break; } } });
+  const col = k => FL_EXT[k] ? 'ext' : own[k] ? 'g' + (gOf.get(own[k].id) % 3) : 'none';
+  const cross = [];
+  const edges = FL_EDGES.map(([a, b, d, fase2, both]) => {
+    const ga = FL_EXT[a] ? null : own[a] ? gOf.get(own[a].id) : undefined, gb = own[b] ? gOf.get(own[b].id) : undefined;
+    const x = ga != null && gb != null && ga !== gb;
+    if(x) cross.push((own[a] ? own[a].name : a) + ' ↔ ' + own[b].name);
+    const off = (!FL_EXT[a] && !own[a]) || !own[b];
+    return '<path d="' + d + '" class="fl-e' + (x ? ' x' : '') + (fase2 ? ' f2' : '') + (off ? ' off' : '') + '" marker-end="url(#flA)"' + (both ? ' marker-start="url(#flA)"' : '') + '/>';
+  }).join('');
+  const box = (k, r) => { const t = own[k], c = col(k), lines = r.l;
+    const ty = r.sub ? [r.y + 17] : lines.length > 1 ? [r.y + r.h / 2 - 8, r.y + r.h / 2 + 9] : [r.y + r.h / 2];
+    return '<g class="fl-n ' + c + '"><title>' + esc(t ? 'Equipo: ' + t.name + ' · ' + (groups[gOf.get(t.id)].head ? groups[gOf.get(t.id)].head.name : '') : 'No está en este modelo') + '</title><rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="8"/>' +
+      lines.map((ln, i) => '<text class="fl-t" x="' + (r.x + r.w / 2) + '" y="' + ty[i] + '">' + esc(ln) + '</text>').join('') +
+      (r.sub ? '<text class="fl-s" x="' + (r.x + r.w / 2) + '" y="' + (r.y + 35) + '">' + esc(r.sub) + '</text>' : '') +
+      (r.p ? '<g class="fl-p"><circle cx="' + (r.x + r.w - 10) + '" cy="' + (r.y + 4) + '" r="8"/><text x="' + (r.x + r.w - 10) + '" y="' + (r.y + 4) + '">P</text></g>' : '') + '</g>'; };
+  const ext = Object.entries(FL_EXT).map(([k, r]) => '<g class="fl-n ext"><rect x="' + r.x + '" y="' + r.y + '" width="100" height="' + r.h + '" rx="8"/><text class="fl-t" x="70" y="' + (r.y + r.h / 2) + '">' + r.l + '</text></g>').join('');
+  const svg = '<svg class="ppt-flow" viewBox="0 0 680 480" role="img" aria-label="Flujos de trabajo"><defs><marker id="flA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>' +
+    '<rect class="fl-area" x="136" y="20" width="532" height="446" rx="16"/><text class="fl-s l" x="150" y="458">' + esc(S.tribe.name || 'Tribu') + '</text>' +
+    '<rect class="fl-plat" x="146" y="150" width="516" height="108" rx="12"/><text class="fl-s r" x="652" y="160">Plataforma compartida</text>' +
+    '<path d="M120 201 H134" class="fl-e prov"/>' + edges + ext + Object.entries(FL_ROLES).map(([k, r]) => box(k, r)).join('') + '</svg>';
+  const heads = groups.map((g, i) => '<span><i class="g' + (i % 3) + '"></i>' + esc(g.head ? g.head.name.split(' ')[0] + ' ' + g.head.name.split(' ').slice(-1)[0] : 'Otros') + '</span>').join('');
+  return {cross,
+    html: '<div class="ppt-flowwrap">' + svg + '</div>',
+    foot: '<div class="ppt-foot fl-foot"><span class="lg fl-lg"><span><i class="ext"></i>Externo</span>' + heads + '<span><b class="x"></b>Cruza entre responsables</span><span><b class="f2"></b>Gradual (fase 2)</span><span><em>P</em>Proveedores</span></span>' +
+      '<span title="' + esc(cross.join('\n')) + '"><strong>' + cross.length + '</strong> vínculos cruzan entre responsables' + (cross.length ? ': ' + esc(cross.slice(0, 4).join(' · ')) + (cross.length > 4 ? ' …' : '') : '') + '</span></div>'};
+}
 function renderPpt(){
   const v = $('#pptView'); if(!v) return;
   if(!PPT.open){ v.hidden = true; return; }
@@ -2600,13 +2686,15 @@ function renderPptModel(v, md, notes){
       '<div class="tot"><b>' + gp.length + '</b><span>' + g.teams.length + (g.teams.length === 1 ? ' equipo' : ' equipos') + ' · ' + gl + (gl === 1 ? ' líder' : ' líderes') + '</span></div></div>' +
       '<div class="list" style="grid-template-columns:repeat(' + sub[i] + ',minmax(0,1fr))">' + packs[i].cols.map(c => '<div class="col" style="grid-template-rows:repeat(' + rows + ',minmax(0,1fr))">' + c.map(pptRow).join('') + '</div>').join('') + '</div></div>';
   }).join('') + '</div>';
-  v.innerHTML = '<div class="ppt-top"><span class="pg">Modelo</span><div class="ppt-models" role="tablist">' + PPT_MODELS.map((x, i) => '<button class="' + (i === PPT.model ? 'on' : '') + '" role="tab" aria-selected="' + (i === PPT.model) + '" data-act="ppt-model" data-i="' + i + '" title="' + esc(x.desc + (i === PPT.model && notes.length ? '\n\n' + notes.join('\n') : '')) + '">' + esc(x.name) + '</button>').join('') + '</div><span class="sp"></span>' +
+  const flow = PPT.view === 'flow' ? pptFlow(groups) : null;
+  v.innerHTML = '<div class="ppt-top"><span class="pg">Modelo</span><div class="ppt-models" role="tablist">' + PPT_MODELS.map((x, i) => '<button class="' + (i === PPT.model ? 'on' : '') + '" role="tab" aria-selected="' + (i === PPT.model) + '" data-act="ppt-model" data-i="' + i + '" title="' + esc(x.desc + (i === PPT.model && notes.length ? '\n\n' + notes.join('\n') : '')) + '">' + esc(x.name) + '</button>').join('') + '</div><div class="ppt-models"><button class="' + (PPT.view !== 'flow' ? 'on' : '') + '" data-act="ppt-view" data-v="org">Organigrama</button><button class="' + (PPT.view === 'flow' ? 'on' : '') + '" data-act="ppt-view" data-v="flow">Flujos</button></div><span class="sp"></span>' +
     (((S.settings.pptOrder || {})[pptOrderKey()] || []).length ? '<button class="btn" data-act="ppt-order-reset" title="Vuelve al orden automático de este modelo">Orden automático</button>' : '') +
     '<button class="btn" data-act="count-heads" title="Elegir de quién dependen los equipos y cuáles se cuentan">Elegir equipos</button>' +
     '<button class="btn" data-act="ppt-full" title="Pantalla completa">Pantalla completa</button><button class="btn" data-act="ppt-close">Cerrar</button></div>' +
     '<div class="ppt-slide ppt-org" style="--ps:' + scale.toFixed(2) + '"><div class="ppt-hd"><div>' + '</div>' + kpis + '</div>' +
-    (n ? '<div class="ppt-tree">' + root + legs + panels + '</div>' : '<div class="ppt-empty">No hay equipos que dependan de ' + esc(who) + '.</div>') +
-    '<div class="ppt-foot"><span class="lg"><span style="background:var(--co-home);margin-left:0;border-radius:50%"></span>Personal<span style="background:var(--co-ext);border-radius:50%"></span>TMA<span style="background:var(--co-3p);border-radius:50%"></span>Terceros · un punto por persona · ⚠ alerta de estructura</span>' +
+    (PPT.view === 'flow' ? flow.html : n ? '<div class="ppt-tree">' + root + legs + panels + '</div>' : '<div class="ppt-empty">No hay equipos que dependan de ' + esc(who) + '.</div>') +
+    (PPT.view === 'flow' ? flow.foot : '') +
+    '<div class="ppt-foot"' + (PPT.view === 'flow' ? ' hidden' : '') + '><span class="lg"><span style="background:var(--co-home);margin-left:0;border-radius:50%"></span>Personal<span style="background:var(--co-ext);border-radius:50%"></span>TMA<span style="background:var(--co-3p);border-radius:50%"></span>Terceros · un punto por persona · ⚠ alerta de estructura</span>' +
     (ldOut.length ? '<span title="' + esc(ldOut.map(p => p.name + ' · ' + teamName(p.team)).join('\n')) + '">' + ldOut.length + (ldOut.length === 1 ? ' líder fuera de estos equipos: ' : ' líderes fuera de estos equipos: ') + esc(ldOut.map(p => p.name + ' (' + teamName(p.team) + ')').join(', ')) + '</span>' : '') +
     '<span>No suman: Retiro ' + membersOf(RETIRO).length + ' · VO - B2B ' + S.people.filter(p => isOutside(p.team)).length + '</span></div></div>';
 }
@@ -3172,6 +3260,7 @@ document.addEventListener('click', e => {
   else if(act === 'dash-open'){ DB_V.open = true; renderDash(); $('#dashView').focus(); }
   else if(act === 'ppt-open'){ PPT.open = true; renderPpt(); $('#pptView').focus(); }
   else if(act === 'ppt-order-reset'){ const k = pptOrderKey(); commit(() => { const o = Object.assign({}, S.settings.pptOrder || {}); delete o[k]; S.settings.pptOrder = o; }); toast('Orden automático en ' + k); }
+  else if(act === 'ppt-view'){ PPT.view = el.dataset.v === 'flow' ? 'flow' : 'org'; renderPpt(); $('#pptView').focus(); }
   else if(act === 'ppt-model'){ PPT.model = +el.dataset.i || 0; renderPpt(); $('#pptView').focus(); }
   else if(act === 'ppt-close'){ PPT.open = false; if(document.fullscreenElement) document.exitFullscreen(); renderPpt(); }
   else if(act === 'ppt-full'){ const r = $('#pptView'); if(document.fullscreenElement) document.exitFullscreen(); else if(r.requestFullscreen) r.requestFullscreen(); r.focus(); }
