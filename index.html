@@ -300,6 +300,38 @@ body.locked .drawer{display:none!important}
 /* ---- lista de personas ---- */
 .list-view{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
 .list-view[hidden]{display:none}
+.ppt-view{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 24px;outline:none}
+.ppt-view[hidden]{display:none}
+.ppt-top{width:min(100%,calc((100vh - 110px) * 16 / 9));display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ppt-top .sp{flex:1}
+.ppt-top .pg{font-weight:800;color:var(--muted);font-size:13px}
+.ppt-slide{width:min(100%,calc((100vh - 110px) * 16 / 9));aspect-ratio:16/9;background:var(--surface);border:1px solid var(--soft-line);border-radius:18px;padding:2.2% 2.8%;display:flex;flex-direction:column;gap:1.6%;container-type:inline-size;overflow:hidden}
+.ppt-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:3cqw}
+.ppt-eyebrow{font-size:1.25cqw;font-weight:700;color:var(--muted)}
+.ppt-title{font-size:2.5cqw;font-weight:800;line-height:1.15}
+.ppt-kpis{display:flex;gap:2.6cqw;text-align:right}
+.ppt-kpis b{display:block;font-size:2.4cqw;font-weight:800;line-height:1.1}
+.ppt-kpis span{font-size:1.05cqw;color:var(--muted);font-weight:700}
+.ppt-grid{flex:1;display:grid;gap:1.2cqw;min-height:0}
+.ppt-card{border:1px solid var(--soft-line);border-left:.45cqw solid var(--accent);border-radius:0;padding:1.1cqw 1.3cqw;display:flex;flex-direction:column;gap:.55cqw;min-height:0;overflow:hidden}
+.ppt-card.n2{border-left:1px solid var(--soft-line);border-top:.45cqw solid var(--accent)}
+.ppt-card.warn{border-color:var(--warn-border);border-left-color:var(--warn-strong)}
+.ppt-card.n2.warn{border-left-color:var(--warn-border);border-top-color:var(--warn-strong)}
+.ppt-card .nm{display:flex;justify-content:space-between;align-items:baseline;gap:1cqw}
+.ppt-card .nm b{font-size:1.45cqw;font-weight:800;line-height:1.2}
+.ppt-card .nm i{font-style:normal;font-size:2.4cqw;font-weight:800;line-height:1}
+.ppt-card .big{font-size:3.4cqw;font-weight:800;line-height:1}
+.ppt-card .ld{font-size:1.1cqw;color:var(--muted);font-weight:600}
+.ppt-card .ld.no{color:var(--warn-strong)}
+.ppt-bar{display:flex;height:.5cqw;min-height:4px;border-radius:99px;overflow:hidden;background:var(--soft-line)}
+.ppt-bar span:nth-child(1){background:var(--co-home)}.ppt-bar span:nth-child(2){background:var(--co-ext)}.ppt-bar span:nth-child(3){background:var(--co-3p)}
+.ppt-card .sm{font-size:1.05cqw;color:var(--muted);font-weight:600}
+.ppt-card .ft{margin-top:auto;display:flex;flex-direction:column;gap:.35cqw}
+.ppt-card .al{font-size:1.05cqw;font-weight:700;color:var(--warn-strong)}
+.ppt-card .ok{font-size:1.05cqw;font-weight:700;color:var(--ok)}
+.ppt-foot{display:flex;justify-content:space-between;align-items:center;font-size:1.05cqw;color:var(--muted);font-weight:600;gap:2cqw}
+.ppt-foot .lg span{display:inline-block;width:.8cqw;height:.8cqw;border-radius:2px;margin:0 .4cqw 0 1cqw;vertical-align:-.05cqw}
+.ppt-empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:1.6cqw}
 .lv-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 24px;background:var(--surface);border-bottom:1px solid var(--soft-line)}
 .lv-head h2{margin:0 8px 0 0;font-size:18px;font-weight:800}
 .lv-head .count{font-size:13px;color:var(--muted)}
@@ -703,6 +735,7 @@ body{overflow-x:clip}
     </button>
     <button class="btn icon" data-act="theme" id="themeBtn" aria-label="Cambiar a tema claro" title="Tema claro / oscuro"></button>
     <button class="btn" id="presentBtn" title="Pantalla completa, sin la barra del navegador ni la URL (Esc para salir)">Presentar</button>
+    <button class="btn" data-act="ppt-open" title="Vista ejecutiva: una diapositiva por área con sus equipos N3 (flechas para pasar, Esc para salir)">PPT</button>
     <button class="btn" data-act="pf-open">Preferencias</button>
     <button class="btn" data-act="dash-open">Tablero</button>
     <button class="btn" data-act="list-open">Lista de personas</button>
@@ -784,6 +817,7 @@ body{overflow-x:clip}
   <div class="lv-head" id="pfBar"></div>
   <div class="db-body" id="pfBody"></div>
 </section>
+<section class="ppt-view" id="pptView" hidden aria-label="Vista ejecutiva por equipos N3" tabindex="-1"></section>
 <dialog id="dlg"></dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <aside class="drawer" id="drawer" aria-label="Comentarios" hidden>
@@ -812,7 +846,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.14 · 18:30';
+const APP_VERSION = 'v2026.12.15 · 00:30';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -1300,7 +1334,7 @@ function render(){
   $('#tribeName').textContent = S.tribe.name || 'Mi tribu';
   document.title = 'Organigrama · ' + (S.tribe.name || '');
   $('#undoBtn').disabled = !hist.length;
-  renderStats(); renderLegend(); renderTree(); renderPool(); renderList(); renderDash(); renderOrgFilters(); renderSearchNav(); renderPrefs();
+  renderStats(); renderLegend(); renderTree(); renderPool(); renderList(); renderDash(); renderOrgFilters(); renderSearchNav(); renderPrefs(); renderPpt();
   const tb = $('#themeBtn'); if(tb){ const dk = document.documentElement.dataset.theme === 'dark';
     tb.innerHTML = dk ? '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="9" r="3.5"/><path d="M9 1.5v2M9 14.5v2M1.5 9h2M14.5 9h2M3.7 3.7l1.4 1.4M12.9 12.9l1.4 1.4M3.7 14.3l1.4-1.4M12.9 5.1l1.4-1.4"/></svg>' : '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14.5 11A6 6 0 017 3.5a6 6 0 107.5 7.5z"/></svg>';
     tb.setAttribute('aria-label', dk ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'); }
@@ -2260,6 +2294,85 @@ $('#dashView').addEventListener('input', e => {
 });
 $('#dashView').addEventListener('keydown', e => { if(e.key === 'Escape' && !dlg.open){ DB_V.open = false; renderDash(); } });
 
+/* ---------- PPT: vista ejecutiva por equipos N3 ---------- */
+// N2 = equipos del primer nivel debajo de la tribu (sin las estructuras aparte); N3 = los que cuelgan de cada N2
+const PPT = {open:false, i:0};
+function pptSlides(){
+  const n2 = childrenOf(null).filter(t => !isOutside(t.id)).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  return [{kind:'n2', teams:n2}].concat(n2.map(t => ({kind:'n3', parent:t, teams:childrenOf(t.id).sort((a, b) => a.name.localeCompare(b.name, 'es'))})));
+}
+function pptStats(t, deep){
+  const ids = new Set([t.id].concat(deep ? descendants(t.id) : []));
+  const m = S.people.filter(p => ids.has(p.team));
+  const by = c => m.filter(p => (p.company || HOME) === c).length;
+  const sk = m.map(skillOf).filter(Boolean);
+  const leadIds = leadRoleIds();
+  const leads = membersOf(t.id).filter(p => leadIds.includes(p.role));
+  const own = analyze(t.id);
+  return {m, n:m.length, home:by(HOME), ext:by(EXT), third:by(THIRD), skill: sk.length ? sk.reduce((a, b) => a + b, 0) / sk.length : null,
+    noEval:m.filter(needsEval).length, leads, sub:deep ? descendants(t.id).length : childrenOf(t.id).length, warns:own.warns};
+}
+function pptNum(v){ return v == null ? '—' : v.toFixed(1).replace('.', ','); }
+function pptCard(t, cls, deep){
+  const st = pptStats(t, deep), tot = st.n || 1;
+  // en un área N2 las alertas son las de sus equipos (no las del recuadro del área, que suele tener solo al líder)
+  const al = deep ? (() => { const n = descendants(t.id).filter(id => analyze(id).warns.length).length; return n ? [n + (n === 1 ? ' equipo con alertas' : ' equipos con alertas')] : []; })() : st.warns.slice();
+  const hard = al.length > 0; // el borde naranja es solo por alertas de estructura; sin evaluar va como nota
+  if(st.noEval) al.push(st.noEval + ' sin evaluar');
+  const split = ['Personal ' + st.home, st.ext ? 'TMA ' + st.ext : '', st.third ? '3.os ' + st.third : ''].filter(Boolean).join(' · ');
+  const ld = st.leads.length ? '<div class="ld">Líder · ' + esc(st.leads.map(p => p.name).join(', ')) + '</div>' : '<div class="ld no">Sin líder asignado</div>';
+  const bar = '<div class="ppt-bar"><span style="flex:' + st.home / tot + '"></span><span style="flex:' + st.ext / tot + '"></span><span style="flex:' + st.third / tot + '"></span></div>';
+  const foot = '<div class="ft">' + (deep ? '<div class="sm">' + st.sub + (st.sub === 1 ? ' equipo' : ' equipos') + ' · skill ' + pptNum(st.skill) + '</div>' : '') +
+    (al.length ? '<div class="' + (hard ? 'al' : 'sm') + '">' + (hard ? '⚠ ' : '') + esc(al.slice(0, 2).join(' · ')) + '</div>' : '<div class="ok">✓ Sin alertas</div>') + '</div>';
+  if(deep) return '<div class="ppt-card n2' + (hard ? ' warn' : '') + '"><div class="nm"><b>' + esc(t.name) + '</b></div>' + ld + '<div class="big">' + st.n + '</div>' + bar + '<div class="sm">' + split + '</div>' + foot + '</div>';
+  return '<div class="ppt-card' + (hard ? ' warn' : '') + '"><div class="nm"><b>' + esc(t.name) + '</b><i>' + st.n + '</i></div>' + ld + bar +
+    '<div class="sm">' + split + ' · skill ' + pptNum(st.skill) + '</div>' + foot + '</div>';
+}
+function pptCols(n){ return n <= 4 ? Math.max(3, n) : n <= 6 ? 3 : n <= 8 ? 4 : 5; }
+function renderPpt(){
+  const v = $('#pptView'); if(!v) return;
+  if(!PPT.open){ v.hidden = true; return; }
+  v.hidden = false;
+  const slides = pptSlides(); PPT.i = Math.max(0, Math.min(PPT.i, slides.length - 1));
+  const sl = slides[PPT.i];
+  const sum = arr => { const ids = new Set(); arr.forEach(t => { ids.add(t.id); descendants(t.id).forEach(x => ids.add(x)); }); const m = S.people.filter(p => ids.has(p.team));
+    const sk = m.map(skillOf).filter(Boolean); return {n:m.length, home:m.filter(p => (p.company || HOME) === HOME).length, ext:m.filter(p => p.company === EXT).length, skill: sk.length ? sk.reduce((a, b) => a + b, 0) / sk.length : null}; };
+  let hd, body, cols;
+  if(sl.kind === 'n2'){
+    const s2 = sum(sl.teams), nT = sl.teams.reduce((a, t) => a + descendants(t.id).length, 0);
+    hd = '<div><div class="ppt-eyebrow">' + esc(S.tribe.name || 'Tribu') + ' · estructura N2</div><div class="ppt-title">Dotación por área</div></div>' +
+      '<div class="ppt-kpis"><div><b>' + s2.n + '</b><span>personas</span></div><div><b>' + (s2.n - s2.ext) + '</b><span>sin TMA</span></div><div><b>' + nT + '</b><span>equipos N3</span></div></div>';
+    cols = pptCols(sl.teams.length);
+    body = sl.teams.length ? sl.teams.map(t => pptCard(t, 'n2', true)).join('') : '';
+  } else {
+    const s3 = sum([sl.parent]);
+    hd = '<div><div class="ppt-eyebrow">' + esc(S.tribe.name || 'Tribu') + ' · ' + esc(sl.parent.name) + ' · equipos N3</div><div class="ppt-title">' + sl.teams.length + (sl.teams.length === 1 ? ' equipo' : ' equipos') + ' · ' + s3.n + ' personas</div></div>' +
+      '<div class="ppt-kpis"><div><b>' + s3.home + '</b><span>Personal</span></div><div><b>' + s3.ext + '</b><span>TMA</span></div><div><b>' + pptNum(s3.skill) + '</b><span>skill prom.</span></div></div>';
+    cols = pptCols(sl.teams.length);
+    body = sl.teams.map(t => pptCard(t, '', false)).join('');
+    const own = membersOf(sl.parent.id).length;
+    if(own && sl.teams.length) body += '';
+  }
+  const rows = Math.ceil(Math.max(1, (sl.kind === 'n2' ? sl.teams.length : sl.teams.length)) / cols);
+  const outN = S.people.filter(p => isOutside(p.team)).length, ret = membersOf(RETIRO).length;
+  v.innerHTML = '<div class="ppt-top"><button class="btn" data-act="ppt-prev" aria-label="Anterior"' + (PPT.i ? '' : ' disabled') + '>←</button><button class="btn" data-act="ppt-next" aria-label="Siguiente"' + (PPT.i < slides.length - 1 ? '' : ' disabled') + '>→</button>' +
+    '<span class="pg">' + (PPT.i + 1) + ' / ' + slides.length + (sl.kind === 'n3' ? ' · ' + esc(sl.parent.name) : ' · Resumen') + '</span><span class="sp"></span>' +
+    '<button class="btn" data-act="ppt-full" title="Pantalla completa">Pantalla completa</button><button class="btn" data-act="ppt-close">Cerrar</button></div>' +
+    '<div class="ppt-slide"><div class="ppt-hd">' + hd + '</div>' +
+    (body ? '<div class="ppt-grid" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr));grid-template-rows:repeat(' + rows + ',minmax(0,' + (rows === 1 ? '62%' : '1fr') + '));align-content:start">' + body + '</div>' :
+      '<div class="ppt-empty">' + (sl.kind === 'n2' ? 'No hay equipos en el primer nivel de la tribu.' : 'Esta área no tiene equipos debajo.') + '</div>') +
+    '<div class="ppt-foot"><span class="lg"><span style="background:var(--co-home);margin-left:0"></span>Personal<span style="background:var(--co-ext)"></span>TMA<span style="background:var(--co-3p)"></span>Terceros · borde naranja = alerta</span>' +
+    '<span>No suman: Retiro ' + ret + ' · VO - B2B ' + outN + '</span></div></div>';
+}
+function pptGo(d){ const n = pptSlides().length; PPT.i = Math.max(0, Math.min(n - 1, PPT.i + d)); renderPpt(); }
+$('#pptView').addEventListener('keydown', e => {
+  if(dlg.open) return;
+  if(e.key === 'Escape'){ if(document.fullscreenElement || document.webkitFullscreenElement) return; PPT.open = false; renderPpt(); }
+  else if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' '){ e.preventDefault(); pptGo(1); }
+  else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); pptGo(-1); }
+  else if(e.key === 'Home'){ PPT.i = 0; renderPpt(); }
+});
+
 /* ---------- consulta de preferencias de los líderes ---------- */
 // las respuestas solo se leen con la clave de super usuario (la clave se guarda solo en memoria de esta pestaña)
 const PREF = {view:false, loaded:false, missing:false, campaign:null, links:new Map(), busy:false, pass:'', poll:null};
@@ -2788,6 +2901,11 @@ document.addEventListener('click', e => {
   else if(act === 'stat-list'){ const st = STAT_SETS[el.dataset.k]; if(!st) return; LV.ids = new Set(st.ids); LV.idsLabel = st.label + ' · ' + st.ids.length; LV.filter = 'all'; LV.q = ''; LV.cf = {}; LV.fTeam = LV.fRole = null; LV.back = false; LV.open = true; renderList(); }
   else if(act === 'list-clear-cf'){ LV.cf = {}; renderList(); }
   else if(act === 'dash-open'){ DB_V.open = true; renderDash(); $('#dashView').focus(); }
+  else if(act === 'ppt-open'){ PPT.open = true; PPT.i = 0; renderPpt(); $('#pptView').focus(); }
+  else if(act === 'ppt-close'){ PPT.open = false; if(document.fullscreenElement) document.exitFullscreen(); renderPpt(); }
+  else if(act === 'ppt-prev'){ pptGo(-1); $('#pptView').focus(); }
+  else if(act === 'ppt-next'){ pptGo(1); $('#pptView').focus(); }
+  else if(act === 'ppt-full'){ const r = $('#pptView'); if(document.fullscreenElement) document.exitFullscreen(); else if(r.requestFullscreen) r.requestFullscreen(); r.focus(); }
   else if(act === 'dash-hide-c'){ const cur = dbHiddenC().slice(); commit(() => { S.settings.dashHideC = cur.concat(el.dataset.tid); }); }
   else if(act === 'dash-show-c'){ const cur = dbHiddenC().slice(); commit(() => { S.settings.dashHideC = cur.filter(x => x !== el.dataset.tid); }); }
   else if(act === 'dash-type'){ const t = S.teams.find(x => x.id === el.dataset.tid); if(t){ const nv = !isMulti(t); commit(() => { t.multi = nv; }); } }
