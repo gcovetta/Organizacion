@@ -359,7 +359,8 @@ body.locked .drawer{display:none!important}
 .ppt-n2 .tt{min-width:0}.ppt-n2 .tt b{display:block;font-size:1.35cqw;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ppt-n2 .tt span,.ppt-n2 .tot span{font-size:1cqw;color:var(--muted);font-weight:700}
 .ppt-n2 .tot{margin-left:auto;text-align:right;white-space:nowrap}.ppt-n2 .tot b{display:block;font-size:2.1cqw;font-weight:800;line-height:1}
-.ppt-n2 .list{flex:1;display:grid;gap:calc(.6cqw * var(--ps,1)) .8cqw;min-height:0}
+.ppt-n2 .list{flex:1;display:grid;gap:.8cqw;min-height:0}
+.ppt-n2 .list .col{display:grid;gap:calc(.6cqw * var(--ps,1));min-height:0}
 .ppt-org .pc{background:var(--surface);border-radius:.8cqw;padding:calc(.55cqw * var(--ps,1)) .9cqw;display:flex;align-items:center;gap:.9cqw;min-height:0;overflow:hidden;border:1px solid transparent}
 .ppt-org .pc.warn{border-color:var(--warn-border)}
 .ppt-org .pc .ic{width:calc(2.3cqw * var(--ps,1));height:calc(2.3cqw * var(--ps,1));border-radius:.6cqw;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:var(--gc);background:color-mix(in srgb,var(--gc) 14%,transparent)}
@@ -908,7 +909,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 01:45';
+const APP_VERSION = 'v2026.12.15 · 01:50';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2494,6 +2495,19 @@ const PPT_IC = [
 ];
 function pptIcon(name){ const n = normName(name); const hit = PPT_IC.find(([re]) => re.test(n)); return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (hit ? hit[1] : '<circle cx="12" cy="12" r="8"/>') + '</svg>'; }
 function pptInitials(name){ const w = (name || '').split(/\s+/).filter(Boolean); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); }
+// equipos que van uno debajo del otro en la PPT (el segundo abajo del primero, en la misma columna)
+const PPT_PAIRS = [[/comput|virtual/, /storage|backup/], [/\bdb\b|base de datos|datos/, /\bso\b|sistemas? operativ/], [/network/, /segur/]];
+function pptPack(teams, nCols){
+  const left = teams.slice(), blocks = [], take = re => { const i = left.findIndex(t => re.test(normName(t.name))); return i < 0 ? null : left.splice(i, 1)[0]; };
+  PPT_PAIRS.forEach(([a, b]) => { const x = take(a); if(!x) return; const y = take(b); blocks.push(y ? [x, y] : [x]); });
+  left.forEach(t => blocks.push([t]));
+  // se reparten en columnas sin cortar un par entre dos columnas
+  for(let rows = Math.ceil(teams.length / nCols); ; rows++){
+    const cols = [[]]; let ok = true;
+    blocks.forEach(b => { if(cols[cols.length - 1].length + b.length > rows) cols.push([]); cols[cols.length - 1].push(...b); });
+    if(cols.length <= nCols || rows > teams.length){ while(cols.length < nCols) cols.push([]); return {rows, cols}; }
+  }
+}
 function pptRow(t){
   const st = pptStats(t, false), warns = analyze(t.id).warns;
   const dots = st.m.slice().sort((a, b) => ['Personal', 'TMA', 'Terceros'].indexOf(a.company || HOME) - ['Personal', 'TMA', 'Terceros'].indexOf(b.company || HOME))
@@ -2518,7 +2532,8 @@ function renderPptModel(v, md, notes){
   const n = all.length, who = ct.heads.length ? ct.heads.map(p => p.name).join(' y ') : 'toda la tribu';
   // cada responsable es una columna; si tiene muchos equipos se parte en sub-columnas de hasta 6
   const MAXR = 6, sub = groups.map(g => Math.max(1, Math.ceil(g.teams.length / MAXR)));
-  const rows = Math.max(1, ...groups.map((g, i) => Math.ceil(g.teams.length / sub[i])));
+  const packs = groups.map((g, i) => pptPack(g.teams, sub[i]));
+  const rows = Math.max(1, ...packs.map(pk => pk.rows));
   const tpl = sub.map(k => 'minmax(0,' + k + 'fr)').join(' ');
   const scale = Math.max(.62, Math.min(1, 5.2 / rows));
   const kpis = '<div class="ppt-kpis"><div><b>' + m.filter(p => (p.company || HOME) === HOME).length + '</b><span>Personal</span></div><div><b>' + m.filter(p => p.company === EXT).length + '</b><span>TMA</span></div>' +
@@ -2530,7 +2545,7 @@ function renderPptModel(v, md, notes){
     const hd = g.head ? g.head.name : 'Otros equipos';
     return '<div class="ppt-n2 g' + (i % 3) + '"><div class="hd"><div class="av">' + (g.head ? pptInitials(g.head.name) : '··') + '</div><div class="tt"><b>' + esc(hd) + '</b><span>' + (g.head ? esc(teamName(g.head.team)) : 'sin responsable') + '</span></div>' +
       '<div class="tot"><b>' + gp.length + '</b><span>' + g.teams.length + (g.teams.length === 1 ? ' equipo' : ' equipos') + ' · ' + gl + (gl === 1 ? ' líder' : ' líderes') + '</span></div></div>' +
-      '<div class="list" style="grid-template-columns:repeat(' + sub[i] + ',minmax(0,1fr));grid-template-rows:repeat(' + rows + ',minmax(0,1fr))">' + g.teams.map(pptRow).join('') + '</div></div>';
+      '<div class="list" style="grid-template-columns:repeat(' + sub[i] + ',minmax(0,1fr))">' + packs[i].cols.map(c => '<div class="col" style="grid-template-rows:repeat(' + rows + ',minmax(0,1fr))">' + c.map(pptRow).join('') + '</div>').join('') + '</div></div>';
   }).join('') + '</div>';
   v.innerHTML = '<div class="ppt-top"><span class="pg">Modelo</span><div class="ppt-models" role="tablist">' + PPT_MODELS.map((x, i) => '<button class="' + (i === PPT.model ? 'on' : '') + '" role="tab" aria-selected="' + (i === PPT.model) + '" data-act="ppt-model" data-i="' + i + '" title="' + esc(x.desc) + '">' + esc(x.name) + '</button>').join('') + '</div><span class="sp"></span>' +
     '<button class="btn" data-act="count-heads" title="Elegir de quién dependen los equipos y cuáles se cuentan">Elegir equipos</button>' +
