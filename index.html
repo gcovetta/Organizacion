@@ -851,7 +851,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 00:55';
+const APP_VERSION = 'v2026.12.15 · 01:00';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -1238,7 +1238,14 @@ function leadRoleIds(){ return S.roles.filter(r => r.lead || /l[ií]der|lead/i.t
 // nunca aparecen en el recuadro Líderes (ni se cuentan): responsables de área y gerencia
 const LEAD_NEVER = ['lazaro', 'covetta', 'vogel', 'mercatilli', 'monti'];
 function leadNever(p){ const w = normName(p.name).split(' '); return LEAD_NEVER.some(x => w.includes(x)); }
-function leadCandidates(){ const ids = leadRoleIds(); return ourPeople().filter(p => ids.includes(p.role) && !leadNever(p)).sort((a, b) => a.name.localeCompare(b.name, 'es')); }
+// se cuentan los líderes de los equipos que dependen de los responsables (Gastón Covetta y Néstor Vogel, en todos los niveles) más los que están sin asignar
+function leadScope(){
+  const heads = countHeads(); if(!heads.length) return null;
+  const set = new Set(); heads.forEach(h => { if(S.teams.some(t => t.id === h.team)) descendants(h.team).forEach(id => set.add(id)); });
+  return set;
+}
+function leadCandidates(){ const ids = leadRoleIds(), sc = leadScope();
+  return ourPeople().filter(p => ids.includes(p.role) && !leadNever(p) && (!sc || sc.has(p.team) || p.team === UN)).sort((a, b) => a.name.localeCompare(b.name, 'es')); }
 function countedLeads(){ const ex = new Set(S.settings.leadExclude || []); return leadCandidates().filter(p => !ex.has(p.id)); }
 function leadStat(nT){
   const nL = countedLeads().length, max = nT + 1, bad = nL > max;
@@ -1250,7 +1257,7 @@ function leadsDialog(){
   const roles = leadRoleIds().map(id => role(id).label).join(', ');
   const countLine = f => { const n = f.querySelectorAll('input[name=ld]:checked').length; f.querySelector('#ldCount').textContent = n + (n === 1 ? ' líder se cuenta' : ' líderes se cuentan'); };
   openDialog('Líderes que se cuentan',
-    '<p class="note">Personas de la estructura con rol ' + esc(roles || 'de líder') + '. Destildá a quienes no quieras contar.</p>' +
+    '<p class="note">Personas con rol ' + esc(roles || 'de líder') + ' en los equipos que dependen de ' + esc(countHeads().map(p => p.name).join(' y ') || 'la tribu') + ', más las que están sin asignar. Destildá a quienes no quieras contar.</p>' +
     '<div class="ct-head"><b id="ldCount"></b><span><button type="button" class="btn" id="ldAll" style="min-height:30px">Todos</button> <button type="button" class="btn" id="ldNone" style="min-height:30px">Ninguno</button></span></div>' +
     '<div class="ct-list">' + (all.length ? all.map(p => '<label class="ct-team"><input type="checkbox" name="ld" value="' + p.id + '"' + (ex.has(p.id) ? '' : ' checked') + '> ' + esc(p.name) + ' <small class="muted">· ' + esc(role(p.role).short) + ' · ' + esc(teamName(p.team)) + '</small></label>').join('') : '<span class="note">No hay personas con rol de líder.</span>') + '</div>',
     '<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Guardar</button>',
