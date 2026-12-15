@@ -943,7 +943,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 03:15';
+const APP_VERSION = 'v2026.12.15 · 03:20';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2483,13 +2483,17 @@ const PPT_MODELS = [
     }
     if(sop) sop.first = true; // Soporte Servicios primero en la columna de Néstor
   }},
-  {name:'Opción 3', desc:'Opción 2 + Networking e Hipervisores con Gastón', apply(w){
+  {name:'Opción 3', desc:'Opción 2 + Networking e Hipervisores con Gastón, KPI y Herramientas con Néstor', apply(w){
     PPT_MODELS[1].apply(w);
     const gaston = countHeads().find(p => /covetta/.test(normName(p.name)));
     if(!gaston || !gaston.team){ w.notes.push('No encontré a Gastón para mover los equipos'); return; }
     const moved = [w.team('networking'), w.team('hipervis')].filter(Boolean);
     moved.forEach(t => { t.parent = gaston.team; });
     w.notes.push(moved.map(t => t.name + ' (' + w.members(t).length + ')').join(' y ') + ' pasan a ' + gaston.name);
+    // KPI, Observabilidad y Modernización y Herramientas pasan a Néstor
+    const nestor = countHeads().find(p => /vogel/.test(normName(p.name)));
+    if(nestor && nestor.team){ const back = [w.team('observ'), w.team('herramient')].filter(Boolean); back.forEach(t => { t.parent = nestor.team; });
+      w.notes.push(back.map(t => t.name + ' (' + w.members(t).length + ')').join(' y ') + ' pasan a ' + nestor.name); }
   }}
 ];
 // dibuja la PPT con los equipos y personas del modelo elegido, y después deja todo como estaba
