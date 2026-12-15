@@ -370,7 +370,7 @@ body.locked .drawer{display:none!important}
 .ppt-org .pc .ic{width:calc(2.3cqw * var(--ps,1));height:calc(2.3cqw * var(--ps,1));border-radius:.6cqw;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:var(--gc);background:color-mix(in srgb,var(--gc) 14%,transparent)}
 .ppt-org .pc .ic svg{width:62%;height:62%}
 .ppt-org .pc .nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(.2cqw * var(--ps,1))}
-.ppt-org .pc .nm b{font-size:calc(1.2cqw * var(--ps,1));font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ppt-org .pc .nm b{font-size:calc(1.2cqw * var(--ps,1));font-weight:800;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ppt-org .pc .nm small{font-size:calc(.95cqw * var(--ps,1));color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ppt-org .pc .nm b em{font-style:normal;font-weight:700;color:var(--muted)}
 .ppt-org .pc .nm small .no{color:var(--warn-strong)}
@@ -916,7 +916,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 02:45';
+const APP_VERSION = 'v2026.12.15 · 02:50';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2592,12 +2592,11 @@ function renderPptModel(v, md, notes){
       '<div class="tot"><b>' + gp.length + '</b><span>' + g.teams.length + (g.teams.length === 1 ? ' equipo' : ' equipos') + ' · ' + gl + (gl === 1 ? ' líder' : ' líderes') + '</span></div></div>' +
       '<div class="list" style="grid-template-columns:repeat(' + sub[i] + ',minmax(0,1fr))">' + packs[i].cols.map(c => '<div class="col" style="grid-template-rows:repeat(' + rows + ',minmax(0,1fr))">' + c.map(pptRow).join('') + '</div>').join('') + '</div></div>';
   }).join('') + '</div>';
-  v.innerHTML = '<div class="ppt-top"><span class="pg">Modelo</span><div class="ppt-models" role="tablist">' + PPT_MODELS.map((x, i) => '<button class="' + (i === PPT.model ? 'on' : '') + '" role="tab" aria-selected="' + (i === PPT.model) + '" data-act="ppt-model" data-i="' + i + '" title="' + esc(x.desc) + '">' + esc(x.name) + '</button>').join('') + '</div><span class="sp"></span>' +
+  v.innerHTML = '<div class="ppt-top"><span class="pg">Modelo</span><div class="ppt-models" role="tablist">' + PPT_MODELS.map((x, i) => '<button class="' + (i === PPT.model ? 'on' : '') + '" role="tab" aria-selected="' + (i === PPT.model) + '" data-act="ppt-model" data-i="' + i + '" title="' + esc(x.desc + (i === PPT.model && notes.length ? '\n\n' + notes.join('\n') : '')) + '">' + esc(x.name) + '</button>').join('') + '</div><span class="sp"></span>' +
     (((S.settings.pptOrder || {})[pptOrderKey()] || []).length ? '<button class="btn" data-act="ppt-order-reset" title="Vuelve al orden automático de este modelo">Orden automático</button>' : '') +
     '<button class="btn" data-act="count-heads" title="Elegir de quién dependen los equipos y cuáles se cuentan">Elegir equipos</button>' +
     '<button class="btn" data-act="ppt-full" title="Pantalla completa">Pantalla completa</button><button class="btn" data-act="ppt-close">Cerrar</button></div>' +
-    (notes.length ? '<div class="ppt-notes"><b>Cambios respecto de la estructura actual</b>' + notes.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : '') +
-    '<div class="ppt-slide ppt-org" style="--ps:' + scale.toFixed(2) + '"><div class="ppt-hd"><div><div class="ppt-eyebrow">' + esc(md.name) + (PPT.model ? ' · ' + esc(md.desc) : '') + ' · equipos N3 que dependen de ' + esc(who) + '</div>' + '</div>' + kpis + '</div>' +
+    '<div class="ppt-slide ppt-org" style="--ps:' + scale.toFixed(2) + '"><div class="ppt-hd"><div>' + '</div>' + kpis + '</div>' +
     (n ? '<div class="ppt-tree">' + root + legs + panels + '</div>' : '<div class="ppt-empty">No hay equipos que dependan de ' + esc(who) + '.</div>') +
     '<div class="ppt-foot"><span class="lg"><span style="background:var(--co-home);margin-left:0;border-radius:50%"></span>Personal<span style="background:var(--co-ext);border-radius:50%"></span>TMA<span style="background:var(--co-3p);border-radius:50%"></span>Terceros · un punto por persona · ⚠ alerta de estructura</span>' +
     (ldOut.length ? '<span title="' + esc(ldOut.map(p => p.name + ' · ' + teamName(p.team)).join('\n')) + '">' + ldOut.length + (ldOut.length === 1 ? ' líder fuera de estos equipos: ' : ' líderes fuera de estos equipos: ') + esc(ldOut.map(p => p.name + ' (' + teamName(p.team) + ')').join(', ')) + '</span>' : '') +
