@@ -916,7 +916,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 02:40';
+const APP_VERSION = 'v2026.12.15 · 02:45';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2551,7 +2551,7 @@ function pptPack(teams, nCols){
   }
 }
 // aclaraciones que se muestran al lado del nombre del equipo en todos los modelos
-const PPT_SUBS = [[/redes autonom/, 'incluye Automatización']];
+const PPT_SUBS = [[/redes autonom/, 'Automatización']];
 function pptSub(t){ if(t.sub) return t.sub; const n = normName(t.name), h = PPT_SUBS.find(([re]) => re.test(n)); return h ? h[1] : ''; }
 function pptRow(t){
   const st = pptStats(t, false), warns = analyze(t.id).warns;
