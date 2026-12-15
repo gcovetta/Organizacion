@@ -916,7 +916,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 02:50';
+const APP_VERSION = 'v2026.12.15 · 03:00';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2455,6 +2455,14 @@ const PPT_MODELS = [
       w.notes.push('KPI y Observabilidad + Modernización (' + nm + ') → KPI, Observabilidad y Modernización (' + w.members(kpi).length + ld(kpi) + '), ahora con ' + (gaston ? gaston.name : 'Gastón') + ', igual que Herramientas');
     }
     if(sop) sop.first = true; // Soporte Servicios primero en la columna de Néstor
+  }},
+  {name:'Opción 3', desc:'Opción 2 + Networking e Hipervisores con Gastón', apply(w){
+    PPT_MODELS[1].apply(w);
+    const gaston = countHeads().find(p => /covetta/.test(normName(p.name)));
+    if(!gaston || !gaston.team){ w.notes.push('No encontré a Gastón para mover los equipos'); return; }
+    const moved = [w.team('networking'), w.team('hipervis')].filter(Boolean);
+    moved.forEach(t => { t.parent = gaston.team; });
+    w.notes.push(moved.map(t => t.name + ' (' + w.members(t).length + ')').join(' y ') + ' pasan a ' + gaston.name);
   }}
 ];
 // dibuja la PPT con los equipos y personas del modelo elegido, y después deja todo como estaba
