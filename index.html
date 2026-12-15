@@ -337,6 +337,13 @@ body.locked .drawer{display:none!important}
 .ppt-foot{display:flex;justify-content:space-between;align-items:center;font-size:1.05cqw;color:var(--muted);font-weight:600;gap:2cqw}
 .ppt-foot .lg span{display:inline-block;width:.8cqw;height:.8cqw;border-radius:2px;margin:0 .4cqw 0 1cqw;vertical-align:-.05cqw}
 .ppt-empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:1.6cqw}
+.lv-n2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 24px;background:var(--surface);border-bottom:1px solid var(--soft-line);font-size:13px}
+.lv-n2 .lbl{font-weight:800;color:var(--muted);margin-right:4px}
+.lv-n2 label{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:1px solid var(--soft-line);border-radius:999px;cursor:pointer;white-space:nowrap}
+.lv-n2 label.off{opacity:.55;text-decoration:line-through}
+.lv-n2 label small{color:var(--muted);font-weight:700}
+.lv-n2 .sep{width:1px;height:18px;background:var(--soft-line);margin:0 4px}
+.lv-n2 .lnk{border:none;background:none;color:var(--accent);font-weight:700;padding:2px 4px;min-height:0}
 .lv-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 24px;background:var(--surface);border-bottom:1px solid var(--soft-line)}
 .lv-head h2{margin:0 8px 0 0;font-size:18px;font-weight:800}
 .lv-head .count{font-size:13px;color:var(--muted)}
@@ -811,6 +818,7 @@ body{overflow-x:clip}
 
 <section class="list-view" id="listView" hidden aria-label="Lista de personas">
   <div class="lv-head" id="lvBar"></div>
+  <div class="lv-n2" id="lvN2"></div>
   <div class="lv-scroll"><table class="lv-table" id="lvTable"></table></div>
   <div id="lvLists"></div>
 </section>
@@ -851,7 +859,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 01:05';
+const APP_VERSION = 'v2026.12.15 · 01:15';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -1615,6 +1623,7 @@ function renderLegend(){
     '<span><i style="background:' + esc(r.color) + '"></i>' + esc(r.short) + ' · ' + (totals[r.id] || 0) + '</span>').join(''));
 }
 document.addEventListener('change', e => {
+  if(e.target.dataset && e.target.dataset.n2 !== undefined && e.target.closest('#lvN2')){ const k = e.target.dataset.n2; if(e.target.checked) LV.n2off.delete(k); else LV.n2off.add(k); renderList(); return; }
   if(e.target.name === 'company' && e.target.closest('#dlg')){ const vf = e.target.form.querySelector('.vendor-field'); if(vf) vf.hidden = e.target.value !== THIRD; return; }
   if(!e.target.matches || !e.target.matches('.sk-pick input')) return;
   e.target.closest('.sk-pick').querySelectorAll('input').forEach(i => { i.nextElementSibling.style.background = i.checked ? i.nextElementSibling.dataset.c : ''; });
@@ -1950,7 +1959,7 @@ function renderPool(){
 }
 
 /* ---------- lista de personas (vista de tabla editable) ---------- */
-const LV = {open:false, q:'', filter:'all', sort:'name', dir:1, pending:false, fTeam:null, fRole:null, cf:{}, ids:null, idsLabel:''};
+const LV = {n2off:new Set(), open:false, q:'', filter:'all', sort:'name', dir:1, pending:false, fTeam:null, fRole:null, cf:{}, ids:null, idsLabel:''};
 // filtros por columna: texto (contiene) o lista (igual a); '∅' = vacío; con '!' adelante se excluye (no contiene / no es)
 const LV_TEXT = ['name', 'vendor', 'spec', 'title', 'manager', 'flag'];
 const LV_COLS = [
@@ -1974,10 +1983,33 @@ function lvValue(p, k){
   if(k === 'skill') return skillOf(p);
   return (p[k] || '').toString().toLowerCase();
 }
+// estructura N2 de cada persona: el equipo del primer nivel del que cuelga (o el recuadro donde está, si no tiene equipo)
+function lvN2Of(p){
+  let t = S.teams.find(x => x.id === p.team), n = 0;
+  if(!t) return 'pool:' + (p.team || UN);
+  while(t.parent && n++ < 200){ const up = S.teams.find(x => x.id === t.parent); if(!up) break; t = up; }
+  return t.id;
+}
+function lvN2Opts(){
+  const cnt = new Map(); S.people.forEach(p => { const k = lvN2Of(p); cnt.set(k, (cnt.get(k) || 0) + 1); });
+  const ldIds = leadRoleIds();
+  const lab = k => { if(k.startsWith('pool:')) return teamName(k.slice(5)); const t = S.teams.find(x => x.id === k); if(!t) return 'Sin asignar';
+    const hd = membersOf(t.id).filter(p => ldIds.includes(p.role)).map(p => p.name.split(' ').slice(-1)[0]); return t.name + (hd.length ? ' · ' + hd.join(', ') : ''); };
+  const kind = k => k.startsWith('pool:') ? 2 : isOutside(k) ? 1 : 0;
+  return [...cnt.keys()].map(k => ({k, label:lab(k), n:cnt.get(k), kind:kind(k)})).sort((a, b) => a.kind - b.kind || a.label.localeCompare(b.label, 'es'));
+}
+function renderLvN2(){
+  const el = $('#lvN2'); if(!el) return;
+  const o = lvN2Opts(), grp = [['Estructuras N2', 0], ['Estructuras aparte', 1], ['Sin equipo', 2]];
+  el.innerHTML = '<span class="lbl">Mostrar</span>' + grp.map(([g, kd]) => { const it = o.filter(x => x.kind === kd); if(!it.length) return '';
+      return '<span class="sep"></span>' + it.map(x => '<label class="' + (LV.n2off.has(x.k) ? 'off' : '') + '" title="' + esc(g) + '"><input type="checkbox" data-n2="' + esc(x.k) + '"' + (LV.n2off.has(x.k) ? '' : ' checked') + '> ' + esc(x.label) + ' <small>' + x.n + '</small></label>').join(''); }).join('') +
+    '<span class="sep"></span><button class="lnk" data-act="lv-n2-all">Todas</button><button class="lnk" data-act="lv-n2-none">Ninguna</button>';
+}
 function lvRows(){
   const q = LV.q.trim().toLowerCase();
   let list = S.people.filter(p => {
     if(LV.ids && !LV.ids.has(p.id)) return false;
+    if(LV.n2off.size && LV.n2off.has(lvN2Of(p))) return false;
     if(LV.fTeam && p.team !== LV.fTeam) return false;
     if(LV.fRole && p.role !== LV.fRole) return false;
     const miss = lvMissing(p);
@@ -2085,6 +2117,7 @@ function renderList(){
   const specs = [...new Set(S.people.map(x => x.spec).filter(Boolean))].sort();
   $('#lvTable').innerHTML = '<thead><tr>' + LV_COLS.map(([k, l]) =>
       '<th scope="col" aria-sort="' + (LV.sort === k ? (LV.dir > 0 ? 'ascending' : 'descending') : 'none') + '"><button data-act="list-sort" data-k="' + k + '">' + l + (LV.sort === k ? (LV.dir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>').join('') + '</tr>' + lvFilterRow() + '</thead><tbody>' + lvBodyHtml(rows) + '</tbody>';
+  renderLvN2();
   $('#lvLists').innerHTML = '<datalist id="lvVendors">' + vendors.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
     '<datalist id="lvSpecs">' + specs.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>';
   if(focusId){ const el = document.getElementById(focusId); if(el && v.contains(el)){ el.focus(); try { if(caret != null) el.setSelectionRange(caret, caret); } catch(e){} } }
@@ -2912,6 +2945,8 @@ document.addEventListener('click', e => {
   else if(act === 'pgrp-toggle'){ const k = el.dataset.key; S.collapsed = S.collapsed || {}; if(S.collapsed[k]) delete S.collapsed[k]; else S.collapsed[k] = true; save(); renderPool(); }
   else if(act === 'pgrp-edit') pgroupDialog(el.dataset.pk, +el.dataset.gi);
   else if(act === 'edit-team') teamDialog(S.teams.find(x => x.id === tid));
+  else if(act === 'lv-n2-all'){ LV.n2off = new Set(); renderList(); }
+  else if(act === 'lv-n2-none'){ LV.n2off = new Set(lvN2Opts().map(x => x.k)); renderList(); }
   else if(act === 'list-open'){ LV.open = true; renderList(); const s = $('#lvSearch'); if(s) s.focus(); }
   else if(act === 'list-close'){ LV.open = false; LV.fTeam = LV.fRole = null; LV.ids = null; if(LV.back){ LV.back = false; DB_V.open = true; } renderList(); renderDash(); }
   else if(act === 'list-unfilter'){ LV.fTeam = LV.fRole = null; LV.ids = null; renderList(); }
