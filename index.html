@@ -943,7 +943,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 03:30';
+const APP_VERSION = 'v2026.12.15 · 03:35';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2565,7 +2565,7 @@ const PPT_IC = [
   [/comput|virtual|server|servidor/, '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>']
 ];
 function pptIcon(name){ const n = normName(name); const hit = PPT_IC.find(([re]) => re.test(n)); return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (hit ? hit[1] : '<circle cx="12" cy="12" r="8"/>') + '</svg>'; }
-function pptInitials(name){ const w = (name || '').split(/\s+/).filter(Boolean); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); }
+function pptInitials(name){ const w = (name || '').split(/\s+/).filter(x => x.length > 2 || /^[A-Z]{2,}$/.test(x)); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); }
 // equipos que van uno debajo del otro en la PPT (el segundo abajo del primero, en la misma columna)
 const PPT_PAIRS = [[/^ ?hard ?$|comput|virtual/, /hipervis|storage|backup/], [/kpi|observ/, /herramient/], [/\bdb\b|base de datos|datos/, /\bso\b|sistemas? operativ/], [/network/, /segur/]];
 function pptOrderKey(){ return (PPT_MODELS[PPT.model] || PPT_MODELS[0]).name; }
@@ -2644,7 +2644,7 @@ function pptFlow(groups){
   }).join('');
   const box = (k, r) => { const t = own[k], c = col(k), lines = r.l;
     const ty = r.sub ? [r.y + 17] : lines.length > 1 ? [r.y + r.h / 2 - 8, r.y + r.h / 2 + 9] : [r.y + r.h / 2];
-    return '<g class="fl-n ' + c + '"><title>' + esc(t ? 'Equipo: ' + t.name + ' · ' + (groups[gOf.get(t.id)].head ? groups[gOf.get(t.id)].head.name : '') : 'No está en este modelo') + '</title><rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="8"/>' +
+    return '<g class="fl-n ' + c + '"><title>' + esc(t ? 'Equipo: ' + t.name + ' · ' + (groups[gOf.get(t.id)].head ? teamName(groups[gOf.get(t.id)].head.team) : '') : 'No está en este modelo') + '</title><rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="8"/>' +
       lines.map((ln, i) => '<text class="fl-t" x="' + (r.x + r.w / 2) + '" y="' + ty[i] + '">' + esc(ln) + '</text>').join('') +
       (r.sub ? '<text class="fl-s" x="' + (r.x + r.w / 2) + '" y="' + (r.y + 35) + '">' + esc(r.sub) + '</text>' : '') +
       (r.p ? '<g class="fl-p"><circle cx="' + (r.x + r.w - 10) + '" cy="' + (r.y + 4) + '" r="8"/><text x="' + (r.x + r.w - 10) + '" y="' + (r.y + 4) + '">P</text></g>' : '') + '</g>'; };
@@ -2653,7 +2653,7 @@ function pptFlow(groups){
     '<rect class="fl-area" x="136" y="20" width="532" height="460" rx="16"/><text class="fl-s l" x="150" y="470">' + esc(S.tribe.name || 'Tribu') + '</text>' +
     '<rect class="fl-plat" x="146" y="150" width="516" height="108" rx="12"/><text class="fl-s r" x="652" y="160">Plataforma compartida</text>' +
     '<path d="M120 201 H134" class="fl-e prov"/>' + edges + ext + Object.entries(FL_ROLES).map(([k, r]) => box(k, r)).join('') + '</svg>';
-  const heads = groups.map((g, i) => '<span><i class="g' + (i % 3) + '"></i>' + esc(g.head ? g.head.name.split(' ')[0] + ' ' + g.head.name.split(' ').slice(-1)[0] : 'Otros') + '</span>').join('');
+  const heads = groups.map((g, i) => '<span><i class="g' + (i % 3) + '"></i>' + esc(g.head ? teamName(g.head.team) : 'Otros') + '</span>').join('');
   return {cross,
     html: '<div class="ppt-flowwrap">' + svg + '</div>',
     foot: '<div class="ppt-foot fl-foot"><span class="lg fl-lg"><span><i class="ext"></i>Externo</span>' + heads + '<span><b class="x"></b>Cruza entre responsables</span><span><b class="f2"></b>Gradual (fase 2)</span><span><em>P</em>Proveedores</span></span>' +
@@ -2685,8 +2685,8 @@ function renderPptModel(v, md, notes){
   const legs = groups.length > 1 ? '<div class="ppt-legs" style="grid-template-columns:' + tpl + '">' + groups.map((g, i) => '<i class="' + (i === 0 ? 'f' : i === groups.length - 1 ? 'l' : 'm') + '"></i>').join('') + '</div>' : '<div class="ppt-legs one"><i></i></div>';
   const panels = '<div class="ppt-cols" style="grid-template-columns:' + tpl + '">' + groups.map((g, i) => {
     const gp = S.people.filter(p => g.teams.some(t => t.id === p.team)), gl = nLeads(gp);
-    const hd = g.head ? g.head.name : 'Otros equipos';
-    return '<div class="ppt-n2 g' + (i % 3) + '" data-g="' + i + '"><div class="hd"><div class="av">' + (g.head ? pptInitials(g.head.name) : '··') + '</div><div class="tt"><b>' + esc(hd) + '</b><span>' + (g.head ? esc(teamName(g.head.team)) : 'sin responsable') + '</span></div>' +
+    const hd = g.head ? teamName(g.head.team) : 'Otros equipos'; // en la PPT se muestra el equipo, no la persona
+    return '<div class="ppt-n2 g' + (i % 3) + '" data-g="' + i + '"><div class="hd"><div class="av">' + (g.head ? pptInitials(hd) : '··') + '</div><div class="tt"><b>' + esc(hd) + '</b></div>' +
       '<div class="tot"><b>' + gp.length + '</b><span>' + g.teams.length + (g.teams.length === 1 ? ' equipo' : ' equipos') + ' · ' + gl + (gl === 1 ? ' líder' : ' líderes') + '</span></div></div>' +
       '<div class="list" style="grid-template-columns:repeat(' + sub[i] + ',minmax(0,1fr))">' + packs[i].cols.map(c => '<div class="col" style="grid-template-rows:repeat(' + rows + ',minmax(0,1fr))">' + c.map(pptRow).join('') + '</div>').join('') + '</div></div>';
   }).join('') + '</div>';
