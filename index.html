@@ -422,6 +422,10 @@ body.locked .drawer{display:none!important}
 .fl-foot strong{color:var(--warn-strong);font-size:1.3cqw}
 .ppt-free{display:flex;flex-wrap:wrap;gap:.3cqw 1.4cqw;align-items:baseline;font-size:1cqw;font-weight:600;color:var(--muted);border-top:1px dashed var(--line);padding-top:.5cqw}
 .ppt-free b{color:var(--warn-strong);font-weight:800}
+.ppt-top{flex-wrap:wrap;row-gap:8px;gap:8px}
+.ppt-top .btn{padding-left:12px;padding-right:12px}
+.ppt-top .ppt-models button{padding:8px 11px}
+.ppt-top .btn,.ppt-models button,.ppt-chk{white-space:nowrap}
 .ppt-chk{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--muted);font-size:13px;cursor:pointer;margin-left:6px}
 .ppt-chk input{width:16px;height:16px;accent-color:var(--accent)}
 .ppt-empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:1.6cqw}
@@ -947,7 +951,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.16 · 12:20';
+const APP_VERSION = 'v2026.12.16 · 12:30';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2433,7 +2437,7 @@ $('#dashView').addEventListener('keydown', e => { if(e.key === 'Escape' && !dlg.
 
 /* ---------- PPT: vista ejecutiva por equipos N3 ---------- */
 // N2 = equipos del primer nivel debajo de la tribu (sin las estructuras aparte); N3 = los que cuelgan de cada N2
-const PPT = {open:false, model:0, view:'org', noThird:false};
+const PPT = {open:false, model:0, view:'org', noThird:false, noLeads:false};
 /* ---------- modelos para evaluar en la PPT ----------
    Cada modelo arma una copia de equipos y personas y le aplica cambios. No toca los datos reales.
    Para agregar uno: sumar un objeto a PPT_MODELS con name, desc y apply(w), usando las ayudas de w. */
@@ -2632,7 +2636,7 @@ function pptRow(t){
   const st = pptStats(t, false), warns = analyze(t.id).warns;
   const dots = st.m.slice().sort((a, b) => ['Personal', 'TMA', 'Terceros'].indexOf(a.company || HOME) - ['Personal', 'TMA', 'Terceros'].indexOf(b.company || HOME))
     .map(p => '<i class="' + ((p.company || HOME) === EXT ? 't' : p.company === THIRD ? 'x' : 'p') + '"></i>').join('');
-  const ld = st.leads.length ? esc(st.leads.map(p => p.name).join(', ')) : ''; // líderes asignados (si no hay, lo avisa la alerta)
+  const ld = st.leads.length && !PPT.noLeads ? esc(st.leads.map(p => p.name).join(', ')) : ''; // líderes asignados (si no hay, lo avisa la alerta)
   return '<div class="pc' + (warns.length ? ' warn' : '') + '" draggable="true" data-ptid="' + esc(t.id) + '" title="Arrastrá para cambiar el orden"><div class="ic">' + pptIcon(t.name) + '</div><div class="nm"><b>' + esc(t.name) + (pptSub(t) ? ' <em>· ' + esc(pptSub(t)) + '</em>' : '') + '</b>' + (ld ? '<small>' + ld + '</small>' : '') +
     '<div class="dots">' + dots + '</div>' + (warns.length ? '<small class="al">⚠ ' + esc(warns.slice(0, 2).join(' · ')) + '</small>' : '') + '</div><div class="n">' + st.n + '<small>skill ' + pptNum(st.skill) + '</small></div></div>';
 }
@@ -2729,15 +2733,15 @@ function renderPptModel(v, md, notes){
       '<div class="list" style="grid-template-columns:repeat(' + sub[i] + ',minmax(0,1fr))">' + packs[i].cols.map(c => '<div class="col" style="grid-template-rows:repeat(' + rows + ',minmax(0,1fr))">' + c.map(pptRow).join('') + '</div>').join('') + '</div></div>';
   }).join('') + '</div>';
   const flow = PPT.view === 'flow' ? pptFlow(groups) : null;
-  v.innerHTML = '<div class="ppt-top"><span class="pg">Modelo</span><div class="ppt-models" role="tablist">' + PPT_MODELS.map((x, i) => '<button class="' + (i === PPT.model ? 'on' : '') + '" role="tab" aria-selected="' + (i === PPT.model) + '" data-act="ppt-model" data-i="' + i + '" title="' + esc(x.desc + (i === PPT.model && notes.length ? '\n\n' + notes.join('\n') : '')) + '">' + esc(x.name) + '</button>').join('') + '</div><div class="ppt-models"><button class="' + (PPT.view !== 'flow' ? 'on' : '') + '" data-act="ppt-view" data-v="org">Organigrama</button><button class="' + (PPT.view === 'flow' ? 'on' : '') + '" data-act="ppt-view" data-v="flow">Flujos</button></div><label class="ppt-chk" title="Oculta a las personas de compañía Terceros en todos los modelos"><input type="checkbox" data-act="ppt-nothird"' + (PPT.noThird ? ' checked' : '') + '> Sin terceros</label><span class="sp"></span>' +
+  v.innerHTML = '<div class="ppt-top"><span class="pg">Modelo</span><div class="ppt-models" role="tablist">' + PPT_MODELS.map((x, i) => '<button class="' + (i === PPT.model ? 'on' : '') + '" role="tab" aria-selected="' + (i === PPT.model) + '" data-act="ppt-model" data-i="' + i + '" title="' + esc(x.desc + (i === PPT.model && notes.length ? '\n\n' + notes.join('\n') : '')) + '">' + esc(x.name) + '</button>').join('') + '</div><div class="ppt-models"><button class="' + (PPT.view !== 'flow' ? 'on' : '') + '" data-act="ppt-view" data-v="org">Organigrama</button><button class="' + (PPT.view === 'flow' ? 'on' : '') + '" data-act="ppt-view" data-v="flow">Flujos</button></div><label class="ppt-chk" title="Oculta a las personas de compañía Terceros en todos los modelos"><input type="checkbox" data-act="ppt-nothird"' + (PPT.noThird ? ' checked' : '') + '> Sin terceros</label><label class="ppt-chk" title="Oculta los nombres de los líderes en los bloques y en la franja de abajo"><input type="checkbox" data-act="ppt-noleads"' + (PPT.noLeads ? ' checked' : '') + '> Ocultar líderes</label><span class="sp"></span>' +
     (((S.settings.pptOrder || {})[pptOrderKey()] || []).length ? '<button class="btn" data-act="ppt-order-reset" title="Vuelve al orden automático de este modelo">Orden automático</button>' : '') +
     (PPT.model ? '<button class="btn primary" data-act="ppt-apply" title="Pasa este modelo a la estructura real del organigrama">Aplicar a la estructura</button>' : '') +
-    '<button class="btn" data-act="count-heads" title="Elegir de quién dependen los equipos y cuáles se cuentan">Elegir equipos</button>' +
-    '<button class="btn" data-act="ppt-full" title="Pantalla completa">Pantalla completa</button><button class="btn" data-act="ppt-close">Cerrar</button></div>' +
+    '<button class="btn" data-act="count-heads" title="Elegir de quién dependen los equipos y cuáles se cuentan">Equipos</button>' +
+    '<button class="btn" data-act="ppt-full" title="Pantalla completa">⛶ Pantalla</button><button class="btn" data-act="ppt-close">Cerrar</button></div>' +
     '<div class="ppt-slide ppt-org" style="--ps:' + scale.toFixed(2) + '"><div class="ppt-hd"><div>' + '</div>' + kpis + '</div>' +
     (PPT.view === 'flow' ? flow.html : n ? '<div class="ppt-tree">' + root + legs + panels + '</div>' : '<div class="ppt-empty">No hay equipos que dependan de ' + esc(who) + '.</div>') +
     (PPT.view === 'flow' ? flow.foot : '') +
-    (PPT.view !== 'flow' && (ldOut.length || multi.length) ? '<div class="ppt-free"><b>Líderes sin función propia: ' + (ldOut.length + multi.reduce((a, x) => a + x.leads.length - 1, 0)) + '</b>' +
+    (PPT.view !== 'flow' && !PPT.noLeads && (ldOut.length || multi.length) ? '<div class="ppt-free"><b>Líderes sin función propia: ' + (ldOut.length + multi.reduce((a, x) => a + x.leads.length - 1, 0)) + '</b>' +
       (ldOut.length ? '<span>Fuera de equipos: ' + esc(ldOut.map(p => p.name + ' (' + teamName(p.team) + ')').join(', ')) + '</span>' : '') +
       (multi.length ? '<span>Comparten equipo: ' + esc(multi.map(x => x.t.name + ' → ' + x.leads.map(p => p.name).join(' y ')).join(' · ')) + '</span>' : '') + '</div>' : '') +
     '<div class="ppt-foot"' + (PPT.view === 'flow' ? ' hidden' : '') + '><span class="lg"><span style="background:var(--co-home);margin-left:0;border-radius:50%"></span>Personal<span style="background:var(--co-ext);border-radius:50%"></span>TMA' + (PPT.noThird ? '' : '<span style="background:var(--co-3p);border-radius:50%"></span>Terceros') + ' · un punto por persona' + (PPT.noThird ? ' · sin terceros' : '') + ' · ⚠ alerta de estructura</span>' +
@@ -3306,6 +3310,7 @@ document.addEventListener('click', e => {
   else if(act === 'ppt-open'){ PPT.open = true; renderPpt(); $('#pptView').focus(); }
   else if(act === 'ppt-order-reset'){ const k = pptOrderKey(); commit(() => { const o = Object.assign({}, S.settings.pptOrder || {}); delete o[k]; S.settings.pptOrder = o; }); toast('Orden automático en ' + k); }
   else if(act === 'ppt-apply') pptApplyModel();
+  else if(act === 'ppt-noleads'){ PPT.noLeads = !PPT.noLeads; renderPpt(); $('#pptView').focus(); }
   else if(act === 'ppt-nothird'){ PPT.noThird = !PPT.noThird; renderPpt(); $('#pptView').focus(); }
   else if(act === 'ppt-view'){ PPT.view = el.dataset.v === 'flow' ? 'flow' : 'org'; renderPpt(); $('#pptView').focus(); }
   else if(act === 'ppt-model'){ PPT.model = +el.dataset.i || 0; renderPpt(); $('#pptView').focus(); }
