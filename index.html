@@ -943,7 +943,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.16 · 11:15';
+const APP_VERSION = 'v2026.12.16 · 11:20';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2453,7 +2453,7 @@ function pptWork(){
 }
 const PPT_MODELS = [
   {name:'Actual', desc:'Estructura como está hoy en el organigrama', apply(){}},
-  {name:'Opción 2', desc:'Cómputo y Storage, Hipervisores y Herramientas · KPI, Observabilidad y Modernización y Herramientas con Gastón', apply(w){
+  {name:'Opción 2', desc:'Cómputo y Storage (con Backup), Hipervisores, Herramientas, SO y DB juntos · KPI, Observabilidad y Modernización y Herramientas con Gastón', apply(w){
     // Cómputo y Storage (antes HARD), Hipervisores (virtualización y contenedores), Herramientas (backup + Zabbix)
     const cvc = w.team('comput'), sb = w.team('storage'), kpi = w.team('observ'), mod = w.team('moderniz'), sop = w.team('soporte');
     const spec = p => normName(p.spec || '');
@@ -2481,6 +2481,10 @@ const PPT_MODELS = [
       if(gaston && gaston.team){ kpi.parent = gaston.team; const herr = w.teams.find(t => t.id === 'herramientas~'); if(herr) herr.parent = gaston.team; }
       w.notes.push('KPI y Observabilidad + Modernización (' + nm + ') → KPI, Observabilidad y Modernización (' + w.members(kpi).length + ld(kpi) + '), ahora con ' + (gaston ? gaston.name : 'Gastón') + ', igual que Herramientas');
     }
+    // SO y DB en un solo equipo
+    const so = w.teams.find(t => /\bso\b|sistemas? operativ/.test(normName(t.name))), db = w.teams.find(t => /\bdb\b|base de datos/.test(normName(t.name)));
+    if(so && db && so !== db){ const n1 = w.members(so).length, n2 = w.moveWhere(db, so, () => true); w.removeIfEmpty(db); w.rename(so, 'SO y DB');
+      w.notes.push('SO (' + n1 + ') + DB (' + n2 + ') → SO y DB (' + w.members(so).length + ld(so) + ')'); }
     if(sop) sop.first = true; // Soporte Servicios primero en la columna de Néstor
   }},
   {name:'Opción 3', desc:'Opción 2 + Networking e Hipervisores con Gastón, Herramientas con Néstor', apply(w){
@@ -2631,7 +2635,7 @@ function pptFlow(groups){
   const gOf = new Map(); groups.forEach((g, i) => g.teams.forEach(t => gOf.set(t.id, i)));
   const all = groups.flatMap(g => g.teams), used = new Set(), own = {};
   // a cada función le toca el primer equipo cuyo nombre coincide (se prueban las expresiones en orden)
-  Object.entries(FL_ROLES).forEach(([k, r]) => { for(const re of r.re){ const t = all.find(x => re.test(normName(x.name)) && (!used.has(x.id) || k === 'cys' || k === 'herr' || k === 'hip')); if(t){ own[k] = t; used.add(t.id); break; } } });
+  Object.entries(FL_ROLES).forEach(([k, r]) => { for(const re of r.re){ const t = all.find(x => re.test(normName(x.name))); if(t){ own[k] = t; used.add(t.id); break; } } });
   const col = k => FL_EXT[k] ? 'ext' : own[k] ? 'g' + (gOf.get(own[k].id) % 3) : 'none';
   const cross = [];
   const edges = FL_EDGES.map(([a, b, d, fase2, both]) => {
