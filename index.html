@@ -420,6 +420,8 @@ body.locked .drawer{display:none!important}
 .fl-lg b{display:inline-block;width:1.8cqw;border-top:2px solid var(--muted)}.fl-lg b.x{border-top-color:var(--warn-strong)}.fl-lg b.f2{border-top-style:dashed}
 .fl-lg em{font-style:normal;font-size:.8cqw;font-weight:800;border:1px solid var(--muted);border-radius:50%;width:1.3cqw;height:1.3cqw;display:inline-flex;align-items:center;justify-content:center}
 .fl-foot strong{color:var(--warn-strong);font-size:1.3cqw}
+.ppt-free{display:flex;flex-wrap:wrap;gap:.3cqw 1.4cqw;align-items:baseline;font-size:1cqw;font-weight:600;color:var(--muted);border-top:1px dashed var(--line);padding-top:.5cqw}
+.ppt-free b{color:var(--warn-strong);font-weight:800}
 .ppt-chk{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--muted);font-size:13px;cursor:pointer;margin-left:6px}
 .ppt-chk input{width:16px;height:16px;accent-color:var(--accent)}
 .ppt-empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:1.6cqw}
@@ -945,7 +947,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.16 · 12:15';
+const APP_VERSION = 'v2026.12.16 · 12:20';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2706,6 +2708,8 @@ function renderPptModel(v, md, notes){
   const nAl = all.filter(t => analyze(t.id).warns.length).length;
   const cl = countedLeads(), clSet = new Set(cl.map(p => p.id)), nLeads = arr => arr.filter(p => clSet.has(p.id)).length, nLd = cl.length;
   const ldOut = cl.filter(p => !ids.has(p.team));
+  // líderes que no tienen un equipo propio: los que están fuera de estos equipos y los que comparten equipo con otro líder
+  const multi = all.map(t => ({t, leads: S.people.filter(p => p.team === t.id && clSet.has(p.id))})).filter(x => x.leads.length > 1);
   const n = all.length, who = ct.heads.length ? ct.heads.map(p => p.name).join(' y ') : 'toda la tribu';
   // cada responsable es una columna; si tiene muchos equipos se parte en sub-columnas de hasta 6
   const MAXR = 6, sub = groups.map(g => Math.max(1, Math.ceil(g.teams.length / MAXR)));
@@ -2733,8 +2737,10 @@ function renderPptModel(v, md, notes){
     '<div class="ppt-slide ppt-org" style="--ps:' + scale.toFixed(2) + '"><div class="ppt-hd"><div>' + '</div>' + kpis + '</div>' +
     (PPT.view === 'flow' ? flow.html : n ? '<div class="ppt-tree">' + root + legs + panels + '</div>' : '<div class="ppt-empty">No hay equipos que dependan de ' + esc(who) + '.</div>') +
     (PPT.view === 'flow' ? flow.foot : '') +
+    (PPT.view !== 'flow' && (ldOut.length || multi.length) ? '<div class="ppt-free"><b>Líderes sin función propia: ' + (ldOut.length + multi.reduce((a, x) => a + x.leads.length - 1, 0)) + '</b>' +
+      (ldOut.length ? '<span>Fuera de equipos: ' + esc(ldOut.map(p => p.name + ' (' + teamName(p.team) + ')').join(', ')) + '</span>' : '') +
+      (multi.length ? '<span>Comparten equipo: ' + esc(multi.map(x => x.t.name + ' → ' + x.leads.map(p => p.name).join(' y ')).join(' · ')) + '</span>' : '') + '</div>' : '') +
     '<div class="ppt-foot"' + (PPT.view === 'flow' ? ' hidden' : '') + '><span class="lg"><span style="background:var(--co-home);margin-left:0;border-radius:50%"></span>Personal<span style="background:var(--co-ext);border-radius:50%"></span>TMA' + (PPT.noThird ? '' : '<span style="background:var(--co-3p);border-radius:50%"></span>Terceros') + ' · un punto por persona' + (PPT.noThird ? ' · sin terceros' : '') + ' · ⚠ alerta de estructura</span>' +
-    (ldOut.length ? '<span>' + ldOut.length + (ldOut.length === 1 ? ' líder fuera de estos equipos' : ' líderes fuera de estos equipos') + ' (' + esc([...new Set(ldOut.map(p => teamName(p.team)))].join(', ')) + ')</span>' : '') +
     '<span>No suman: Retiro ' + membersOf(RETIRO).length + ' · VO - B2B ' + S.people.filter(p => isOutside(p.team)).length + '</span></div></div>';
 }
 // reordenar bloques arrastrando (solo dentro de la columna de un mismo responsable)
