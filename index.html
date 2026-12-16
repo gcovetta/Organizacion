@@ -945,7 +945,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.16 · 12:10';
+const APP_VERSION = 'v2026.12.16 · 12:15';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2630,7 +2630,8 @@ function pptRow(t){
   const st = pptStats(t, false), warns = analyze(t.id).warns;
   const dots = st.m.slice().sort((a, b) => ['Personal', 'TMA', 'Terceros'].indexOf(a.company || HOME) - ['Personal', 'TMA', 'Terceros'].indexOf(b.company || HOME))
     .map(p => '<i class="' + ((p.company || HOME) === EXT ? 't' : p.company === THIRD ? 'x' : 'p') + '"></i>').join('');
-  return '<div class="pc' + (warns.length ? ' warn' : '') + '" draggable="true" data-ptid="' + esc(t.id) + '" title="Arrastrá para cambiar el orden"><div class="ic">' + pptIcon(t.name) + '</div><div class="nm"><b>' + esc(t.name) + (pptSub(t) ? ' <em>· ' + esc(pptSub(t)) + '</em>' : '') + '</b>' +
+  const ld = st.leads.length ? esc(st.leads.map(p => p.name).join(', ')) : ''; // líderes asignados (si no hay, lo avisa la alerta)
+  return '<div class="pc' + (warns.length ? ' warn' : '') + '" draggable="true" data-ptid="' + esc(t.id) + '" title="Arrastrá para cambiar el orden"><div class="ic">' + pptIcon(t.name) + '</div><div class="nm"><b>' + esc(t.name) + (pptSub(t) ? ' <em>· ' + esc(pptSub(t)) + '</em>' : '') + '</b>' + (ld ? '<small>' + ld + '</small>' : '') +
     '<div class="dots">' + dots + '</div>' + (warns.length ? '<small class="al">⚠ ' + esc(warns.slice(0, 2).join(' · ')) + '</small>' : '') + '</div><div class="n">' + st.n + '<small>skill ' + pptNum(st.skill) + '</small></div></div>';
 }
 /* ---------- vista de flujos de trabajo ----------
