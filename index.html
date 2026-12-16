@@ -945,7 +945,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.16 · 11:45';
+const APP_VERSION = 'v2026.12.16 · 12:10';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2455,7 +2455,7 @@ function pptWork(){
 }
 const PPT_MODELS = [
   {name:'Actual', desc:'Estructura como está hoy en el organigrama', apply(){}},
-  {name:'Opción 2', desc:'Cómputo y Storage (con Backup), Hipervisores, Herramientas, SO y DB juntos · KPI, Observabilidad y Modernización y Herramientas con Gastón', apply(w){
+  {name:'Opción 2', desc:'Cómputo y Storage (con Backup), Hipervisores, SO y DB juntos · KPI, Observabilidad, Modernización y Herramientas (Zabbix) con Gastón', apply(w){
     // Cómputo y Storage (antes HARD), Hipervisores (virtualización y contenedores), Herramientas (backup + Zabbix)
     const cvc = w.team('comput'), sb = w.team('storage'), kpi = w.team('observ'), mod = w.team('moderniz'), sop = w.team('soporte');
     const spec = p => normName(p.spec || '');
@@ -2463,25 +2463,23 @@ const PPT_MODELS = [
     const isBkp = p => /backup|respaldo|commvault|veeam|netbackup|avamar|data ?protector/.test(spec(p));
     const isZbx = p => /zabbix|sabbix/.test(spec(p));
     const ld = t => { const l = w.leads(t); return l.length ? ' · ' + l.length + (l.length === 1 ? ' líder' : ' líderes') : ' · sin líder'; };
-    if(cvc){
+    if(w.team('hipervis')) w.notes.push('Cómputo y Storage e Hipervisores ya existen'); // ya aplicado a la estructura
+    else if(cvc){
       const n0 = w.members(cvc).length;
-      const hard = w.split(cvc, 'Cómputo y Storage', p => !isHyp(p)); hard.sub = 'Backup';
-      w.rename(cvc, 'Hipervisores'); cvc.sub = 'Virtualización y Contenedores';
-      const herr = {id: 'herramientas~', name: 'Herramientas', sub: 'Zabbix', parent: (sb || cvc).parent || null}; w.teams.push(herr);
-      let toHerr = 0, toHerrZ = 0;
+      const hard = w.split(cvc, 'Cómputo y Storage', p => !isHyp(p));
+      w.rename(cvc, 'Hipervisores');
+      let toHerr = 0;
       if(sb){ toHerr = w.members(sb).filter(isBkp).length; w.moveWhere(sb, hard, () => true); w.removeIfEmpty(sb); } // el backup queda dentro de Storage
-      if(kpi) toHerrZ = w.moveWhere(kpi, herr, isZbx);
       w.notes.push('Cómputo, Virt. y Contenedores (' + n0 + ') + Storage y Backup (con backup) → Cómputo y Storage (' + w.members(hard).length + ld(hard) + ') · Hipervisores (' + w.members(cvc).length + ld(cvc) + ')');
-      w.notes.push('Herramientas (' + w.members(herr).length + ld(herr) + '): ' + toHerrZ + ' de Zabbix · Backup (' + toHerr + ') queda en Cómputo y Storage');
-      if(!w.members(herr).length) w.removeIfEmpty(herr);
+      w.notes.push('Backup (' + toHerr + ') queda en Cómputo y Storage');
     } else w.notes.push('No encontré el equipo de Cómputo');
     // KPI y Observabilidad suma Modernización y pasa a depender de Gastón
     if(kpi){
       const nm = mod ? w.moveWhere(mod, kpi, () => true) : 0; if(mod) w.removeIfEmpty(mod);
       w.rename(kpi, 'KPI, Observabilidad y Modernización');
       const gaston = countHeads().find(p => /covetta/.test(normName(p.name)));
-      if(gaston && gaston.team){ kpi.parent = gaston.team; const herr = w.teams.find(t => t.id === 'herramientas~'); if(herr) herr.parent = gaston.team; }
-      w.notes.push('KPI y Observabilidad + Modernización (' + nm + ') → KPI, Observabilidad y Modernización (' + w.members(kpi).length + ld(kpi) + '), ahora con ' + (gaston ? gaston.name : 'Gastón') + ', igual que Herramientas');
+      if(gaston && gaston.team) kpi.parent = gaston.team;
+      w.notes.push('KPI y Observabilidad + Modernización (' + nm + ') → KPI, Observabilidad y Modernización (' + w.members(kpi).length + ld(kpi) + '), ahora con ' + (gaston ? gaston.name : 'Gastón') + ' · incluye Herramientas (' + w.members(kpi).filter(isZbx).length + ' de Zabbix)');
     }
     // SO y DB en un solo equipo
     const so = w.teams.find(t => /\bso\b|sistemas? operativ/.test(normName(t.name))), db = w.teams.find(t => /\bdb\b|base de datos/.test(normName(t.name)));
@@ -2489,7 +2487,7 @@ const PPT_MODELS = [
       w.notes.push('SO (' + n1 + ') + DB (' + n2 + ') → SO y DB (' + w.members(so).length + ld(so) + ')'); }
     if(sop) sop.first = true; // Soporte Servicios primero en la columna de Néstor
   }},
-  {name:'Opción 3', desc:'Opción 2 + Networking e Hipervisores con Gastón, Herramientas con Néstor', apply(w){
+  {name:'Opción 3', desc:'Opción 2 + Networking e Hipervisores con Gastón', apply(w){
     PPT_MODELS[1].apply(w);
     const gaston = countHeads().find(p => /covetta/.test(normName(p.name)));
     if(!gaston || !gaston.team){ w.notes.push('No encontré a Gastón para mover los equipos'); return; }
@@ -2512,6 +2510,34 @@ function pptWithModel(fn){
   const t0 = S.teams, p0 = S.people;
   S.teams = teams; S.people = people;
   try { return fn(md, notes); } finally { S.teams = t0; S.people = p0; }
+}
+// pasa el modelo elegido a la estructura real (se puede deshacer con Ctrl+Z; antes baja una copia en JSON)
+function pptApplyModel(){
+  const md = PPT_MODELS[PPT.model]; if(!PPT.model || !md) return;
+  const w = pptWork(); md.apply(w);
+  const ids = new Map(); w.teams.forEach(t => { if(String(t.id).includes('~')) ids.set(t.id, uid('t')); });
+  const fix = id => ids.get(id) || id;
+  const teams = w.teams.map(t => { const n = Object.assign({}, t, {id: fix(t.id), parent: t.parent ? fix(t.parent) : t.parent}); delete n.first; delete n.sub; return n; });
+  const people = w.people.map(p => Object.assign({}, p, {team: fix(p.team)}));
+  const before = new Set(S.teams.map(t => t.id)), after = new Set(teams.map(t => t.id));
+  const gone = S.teams.filter(t => !after.has(t.id)).map(t => t.name), added = teams.filter(t => !before.has(t.id)).map(t => t.name);
+  const moved = people.filter(p => { const o = S.people.find(x => x.id === p.id); return o && o.team !== p.team; }).length;
+  const reparent = teams.filter(t => { const o = S.teams.find(x => x.id === t.id); return o && o.parent !== t.parent; }).map(t => t.name);
+  const renamed = teams.filter(t => { const o = S.teams.find(x => x.id === t.id); return o && o.name !== t.name; }).map(t => S.teams.find(x => x.id === t.id).name + ' → ' + t.name);
+  const li = arr => arr.length ? '<ul style="margin:4px 0 10px 18px">' + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<p class="muted" style="margin:4px 0 10px">—</p>';
+  openDialog('Aplicar "' + md.name + '" a la estructura',
+    '<p class="note">Esto cambia el organigrama real para todos los que lo usan. Antes de aplicar se descarga una copia en JSON y después se puede deshacer con Ctrl+Z (mientras no recargues la página).</p>' +
+    '<p><b>' + moved + '</b> personas cambian de equipo.</p>' +
+    '<h4 class="ct-sub">Equipos nuevos</h4>' + li(added) + '<h4 class="ct-sub">Equipos que desaparecen</h4>' + li(gone) +
+    '<h4 class="ct-sub">Cambian de nombre</h4>' + li(renamed) + '<h4 class="ct-sub">Cambian de responsable</h4>' + li(reparent),
+    '<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Descargar copia y aplicar</button>',
+    () => {
+      try { exportJson(); } catch(e){}
+      const k = pptOrderKey(), ord = ((S.settings.pptOrder || {})[k] || []).map(fix);
+      commit(() => { S.teams = teams; S.people = people;
+        const o = Object.assign({}, S.settings.pptOrder || {}); if(ord.length) o['Actual'] = ord; else delete o['Actual']; S.settings.pptOrder = o; });
+      PPT.model = 0; renderPpt(); toast('"' + md.name + '" aplicado a la estructura · Ctrl+Z para deshacer');
+    });
 }
 function pptStats(t, deep){
   const ids = new Set([t.id].concat(deep ? descendants(t.id) : []));
@@ -2587,7 +2613,7 @@ function pptPack(teams, nCols){
     return {rows: Math.max(1, rows), cols};
   }
   const left = teams.slice(), blocks = [], take = re => { const i = left.findIndex(t => re.test(normName(t.name))); return i < 0 ? null : left.splice(i, 1)[0]; };
-  left.filter(t => t.first).forEach(t => { left.splice(left.indexOf(t), 1); blocks.push([t]); });
+  left.filter(t => t.first || /soporte/.test(normName(t.name))).forEach(t => { left.splice(left.indexOf(t), 1); blocks.push([t]); }); // Soporte siempre primero
   PPT_PAIRS.forEach(([a, b]) => { const x = take(a); if(!x) return; const y = take(b); blocks.push(y ? [x, y] : [x]); });
   left.forEach(t => blocks.push([t]));
   // se reparten en columnas sin cortar un par entre dos columnas
@@ -2598,7 +2624,7 @@ function pptPack(teams, nCols){
   }
 }
 // aclaraciones que se muestran al lado del nombre del equipo en todos los modelos
-const PPT_SUBS = [[/redes autonom/, 'Automatización']];
+const PPT_SUBS = [[/redes autonom/, 'Automatización'], [/computo y storage/, 'Backup'], [/^ ?hipervisores ?$/, 'Virtualización y Contenedores'], [/kpi.*moderniz/, 'Herramientas (Zabbix)']];
 function pptSub(t){ if(t.sub) return t.sub; const n = normName(t.name), h = PPT_SUBS.find(([re]) => re.test(n)); return h ? h[1] : ''; }
 function pptRow(t){
   const st = pptStats(t, false), warns = analyze(t.id).warns;
@@ -2622,7 +2648,7 @@ const FL_ROLES = {
   ciclo:{l:['Ciclo de vida', 'de activos'], re:[/ciclo de vida|activo/], x:392, y:306, w:120, h:50, p:1},
   sop:{l:['Soporte de', 'servicios'], re:[/soporte/], x:524, y:306, w:132, h:50},
   kpi:{l:['KPI y Observabilidad'], sub:'mide toda la plataforma', re:[/kpi|observ/], x:152, y:404, w:318, h:50},
-  herr:{l:['Herramientas'], sub:'Backup y Zabbix', re:[/herramient/, /backup/], x:496, y:404, w:160, h:50}
+  herr:{l:['Herramientas'], sub:'Backup y Zabbix', re:[/herramient/, /backup/, /kpi.*moderniz/], x:496, y:404, w:160, h:50}
 };
 const FL_EXT = {arq:{l:'Arquitectura', x:20, y:44, h:44}, prov:{l:'Proveedores', x:20, y:176, h:50}, cli:{l:'Cliente', x:20, y:306, h:44}};
 // [desde, hasta, recorrido, fase 2 (gradual)]
@@ -2653,7 +2679,7 @@ function pptFlow(groups){
     const ty = r.sub ? [r.y + 17] : lines.length > 1 ? [r.y + r.h / 2 - 8, r.y + r.h / 2 + 9] : [r.y + r.h / 2];
     return '<g class="fl-n ' + c + '"><title>' + esc(t ? 'Equipo: ' + t.name + ' · ' + (groups[gOf.get(t.id)].head ? teamName(groups[gOf.get(t.id)].head.team) : '') : 'No está en este modelo') + '</title><rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="8"/>' +
       lines.map((ln, i) => '<text class="fl-t" x="' + (r.x + r.w / 2) + '" y="' + ty[i] + '">' + esc(ln) + '</text>').join('') +
-      (r.sub ? '<text class="fl-s" x="' + (r.x + r.w / 2) + '" y="' + (r.y + 35) + '">' + esc(k === 'herr' && t && t.sub ? t.sub : r.sub) + '</text>' : '') +
+      (r.sub ? '<text class="fl-s" x="' + (r.x + r.w / 2) + '" y="' + (r.y + 35) + '">' + esc(k === 'herr' && t ? (/kpi/.test(normName(t.name)) ? 'Zabbix · dentro de KPI' : /backup/.test(normName(t.name)) ? 'Backup y Zabbix' : 'Zabbix') : r.sub) + '</text>' : '') +
       (r.p ? '<g class="fl-p"><circle cx="' + (r.x + r.w - 10) + '" cy="' + (r.y + 4) + '" r="8"/><text x="' + (r.x + r.w - 10) + '" y="' + (r.y + 4) + '">P</text></g>' : '') + '</g>'; };
   const ext = Object.entries(FL_EXT).map(([k, r]) => '<g class="fl-n ext"><rect x="' + r.x + '" y="' + r.y + '" width="100" height="' + r.h + '" rx="8"/><text class="fl-t" x="70" y="' + (r.y + r.h / 2) + '">' + r.l + '</text></g>').join('');
   const svg = '<svg class="ppt-flow" viewBox="0 0 680 494" role="img" aria-label="Flujos de trabajo"><defs><marker id="flA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>' +
@@ -2700,6 +2726,7 @@ function renderPptModel(v, md, notes){
   const flow = PPT.view === 'flow' ? pptFlow(groups) : null;
   v.innerHTML = '<div class="ppt-top"><span class="pg">Modelo</span><div class="ppt-models" role="tablist">' + PPT_MODELS.map((x, i) => '<button class="' + (i === PPT.model ? 'on' : '') + '" role="tab" aria-selected="' + (i === PPT.model) + '" data-act="ppt-model" data-i="' + i + '" title="' + esc(x.desc + (i === PPT.model && notes.length ? '\n\n' + notes.join('\n') : '')) + '">' + esc(x.name) + '</button>').join('') + '</div><div class="ppt-models"><button class="' + (PPT.view !== 'flow' ? 'on' : '') + '" data-act="ppt-view" data-v="org">Organigrama</button><button class="' + (PPT.view === 'flow' ? 'on' : '') + '" data-act="ppt-view" data-v="flow">Flujos</button></div><label class="ppt-chk" title="Oculta a las personas de compañía Terceros en todos los modelos"><input type="checkbox" data-act="ppt-nothird"' + (PPT.noThird ? ' checked' : '') + '> Sin terceros</label><span class="sp"></span>' +
     (((S.settings.pptOrder || {})[pptOrderKey()] || []).length ? '<button class="btn" data-act="ppt-order-reset" title="Vuelve al orden automático de este modelo">Orden automático</button>' : '') +
+    (PPT.model ? '<button class="btn primary" data-act="ppt-apply" title="Pasa este modelo a la estructura real del organigrama">Aplicar a la estructura</button>' : '') +
     '<button class="btn" data-act="count-heads" title="Elegir de quién dependen los equipos y cuáles se cuentan">Elegir equipos</button>' +
     '<button class="btn" data-act="ppt-full" title="Pantalla completa">Pantalla completa</button><button class="btn" data-act="ppt-close">Cerrar</button></div>' +
     '<div class="ppt-slide ppt-org" style="--ps:' + scale.toFixed(2) + '"><div class="ppt-hd"><div>' + '</div>' + kpis + '</div>' +
@@ -3271,6 +3298,7 @@ document.addEventListener('click', e => {
   else if(act === 'dash-open'){ DB_V.open = true; renderDash(); $('#dashView').focus(); }
   else if(act === 'ppt-open'){ PPT.open = true; renderPpt(); $('#pptView').focus(); }
   else if(act === 'ppt-order-reset'){ const k = pptOrderKey(); commit(() => { const o = Object.assign({}, S.settings.pptOrder || {}); delete o[k]; S.settings.pptOrder = o; }); toast('Orden automático en ' + k); }
+  else if(act === 'ppt-apply') pptApplyModel();
   else if(act === 'ppt-nothird'){ PPT.noThird = !PPT.noThird; renderPpt(); $('#pptView').focus(); }
   else if(act === 'ppt-view'){ PPT.view = el.dataset.v === 'flow' ? 'flow' : 'org'; renderPpt(); $('#pptView').focus(); }
   else if(act === 'ppt-model'){ PPT.model = +el.dataset.i || 0; renderPpt(); $('#pptView').focus(); }
