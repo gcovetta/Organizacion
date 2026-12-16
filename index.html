@@ -943,7 +943,7 @@ body{overflow-x:clip}
 (function(){
 'use strict';
 // versión: se cambia en cada publicación
-const APP_VERSION = 'v2026.12.15 · 03:35';
+const APP_VERSION = 'v2026.12.16 · 10:15';
 try { document.getElementById('appVer').textContent = APP_VERSION; } catch(e){}
 const KEY = 'organigrama-equipos-v1';
 const UN = 'u';
@@ -2460,7 +2460,7 @@ const PPT_MODELS = [
     const isHyp = p => /virtual|vmware|hipervis|hyper ?v|contenedor|container|kubern|openshift|docker|\bk8s\b|proxmox|nutanix/.test(spec(p));
     const isBkp = p => /backup|respaldo|commvault|veeam|netbackup|avamar|data ?protector/.test(spec(p));
     const isZbx = p => /zabbix|sabbix/.test(spec(p));
-    const ld = t => { const l = w.leads(t); return l.length ? ' · líder ' + l.join(', ') : ' · sin líder'; };
+    const ld = t => { const l = w.leads(t); return l.length ? ' · ' + l.length + (l.length === 1 ? ' líder' : ' líderes') : ' · sin líder'; };
     if(cvc){
       const n0 = w.members(cvc).length;
       const hard = w.split(cvc, 'Cómputo y Storage', p => !isHyp(p));
@@ -2596,8 +2596,7 @@ function pptRow(t){
   const st = pptStats(t, false), warns = analyze(t.id).warns;
   const dots = st.m.slice().sort((a, b) => ['Personal', 'TMA', 'Terceros'].indexOf(a.company || HOME) - ['Personal', 'TMA', 'Terceros'].indexOf(b.company || HOME))
     .map(p => '<i class="' + ((p.company || HOME) === EXT ? 't' : p.company === THIRD ? 'x' : 'p') + '"></i>').join('');
-  const ld = st.leads.length ? esc(st.leads.map(p => p.name).join(', ')) : '<span class="no">Sin líder asignado</span>';
-  return '<div class="pc' + (warns.length ? ' warn' : '') + '" draggable="true" data-ptid="' + esc(t.id) + '" title="Arrastrá para cambiar el orden"><div class="ic">' + pptIcon(t.name) + '</div><div class="nm"><b>' + esc(t.name) + (pptSub(t) ? ' <em>· ' + esc(pptSub(t)) + '</em>' : '') + '</b><small>' + ld + '</small>' +
+  return '<div class="pc' + (warns.length ? ' warn' : '') + '" draggable="true" data-ptid="' + esc(t.id) + '" title="Arrastrá para cambiar el orden"><div class="ic">' + pptIcon(t.name) + '</div><div class="nm"><b>' + esc(t.name) + (pptSub(t) ? ' <em>· ' + esc(pptSub(t)) + '</em>' : '') + '</b>' +
     '<div class="dots">' + dots + '</div>' + (warns.length ? '<small class="al">⚠ ' + esc(warns.slice(0, 2).join(' · ')) + '</small>' : '') + '</div><div class="n">' + st.n + '<small>skill ' + pptNum(st.skill) + '</small></div></div>';
 }
 /* ---------- vista de flujos de trabajo ----------
@@ -2699,7 +2698,7 @@ function renderPptModel(v, md, notes){
     (PPT.view === 'flow' ? flow.html : n ? '<div class="ppt-tree">' + root + legs + panels + '</div>' : '<div class="ppt-empty">No hay equipos que dependan de ' + esc(who) + '.</div>') +
     (PPT.view === 'flow' ? flow.foot : '') +
     '<div class="ppt-foot"' + (PPT.view === 'flow' ? ' hidden' : '') + '><span class="lg"><span style="background:var(--co-home);margin-left:0;border-radius:50%"></span>Personal<span style="background:var(--co-ext);border-radius:50%"></span>TMA<span style="background:var(--co-3p);border-radius:50%"></span>Terceros · un punto por persona · ⚠ alerta de estructura</span>' +
-    (ldOut.length ? '<span title="' + esc(ldOut.map(p => p.name + ' · ' + teamName(p.team)).join('\n')) + '">' + ldOut.length + (ldOut.length === 1 ? ' líder fuera de estos equipos: ' : ' líderes fuera de estos equipos: ') + esc(ldOut.map(p => p.name + ' (' + teamName(p.team) + ')').join(', ')) + '</span>' : '') +
+    (ldOut.length ? '<span>' + ldOut.length + (ldOut.length === 1 ? ' líder fuera de estos equipos' : ' líderes fuera de estos equipos') + ' (' + esc([...new Set(ldOut.map(p => teamName(p.team)))].join(', ')) + ')</span>' : '') +
     '<span>No suman: Retiro ' + membersOf(RETIRO).length + ' · VO - B2B ' + S.people.filter(p => isOutside(p.team)).length + '</span></div></div>';
 }
 // reordenar bloques arrastrando (solo dentro de la columna de un mismo responsable)
